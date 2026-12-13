@@ -1,16 +1,27 @@
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { WaveDivider } from '../components/WaveDivider';
-import { formatDisplayDate } from '../utils/expiry';
+import { StatusBadge } from '../components/StatusBadge';
+import { DonutChart, MonthlyTrendChart } from '../components/ReportCharts';
+import { exportReportCSV, exportReportPDF } from '../services/reportExport';
+import {
+  formatDisplayDate,
+  formatRelativeExpiry,
+  getDaysRemaining,
+} from '../utils/expiry';
 
 export function ReportsScreen() {
   const { colors } = useTheme();
-  const { logs, summary } = useInventory();
+  const { items, logs, summary } = useInventory();
   const { settings, formatMoney } = useSettings();
+
+  const [windowDays, setWindowDays] = useState(7); // 7 | 30
+  const [exportNotice, setExportNotice] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const stats = useMemo(() => {
     let consumedCount = 0;
@@ -34,36 +45,117 @@ export function ReportsScreen() {
     return { consumedCount, discardedCount, savedValue, wastedValue, totalLogged, savedPct };
   }, [logs]);
 
+  const upcomingItems = useMemo(() => {
+    return items.filter((item) => {
+      const days = getDaysRemaining(item.expiry_date);
+      return days >= 0 && days <= windowDays;
+    });
+  }, [items, windowDays]);
+
+  const showToast = (msg) => {
+    setExportNotice(msg);
+    setTimeout(() => setExportNotice(''), 4000);
+  };
+
+  const handleExportCSV = async () => {
+    setExporting(true);
+    try {
+      const res = await exportReportCSV({ items, logs, settings });
+      showToast(`Exported CSV (${res.filename})`);
+    } catch {
+      showToast('Unable to export CSV right now.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportPDF = async () => {
+    setExporting(true);
+    try {
+      await exportReportPDF({ items, logs, summary, stats, settings });
+      showToast('PDF report ready!');
+    } catch {
+      showToast('Unable to generate PDF right now.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Reports & Impact</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Track consumption vs. waste
-        </Text>
+        <View>
+          <Text style={[styles.title, { color: colors.text }]}>Reports & Impact</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Consumption ratio, trends & exports
+          </Text>
+        </View>
       </View>
 
       <WaveDivider />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Ratio Highlight Card */}
+      {Boolean(exportNotice) && (
         <View
           style={[
-            styles.heroCard,
-            { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
+            styles.noticeBanner,
+            { backgroundColor: colors.dockBg, borderColor: colors.primary },
           ]}
         >
-          <Text style={[styles.heroLabel, { color: colors.primary }]}>
-            Consumption Rate
+          <Ionicons name="checkmark-circle" size={16} color={colors.secondary} />
+          <Text style={[styles.noticeText, { color: colors.dockIconActive }]}>
+            {exportNotice}
           </Text>
-          <Text style={[styles.heroPercent, { color: colors.text }]}>
-            {stats.totalLogged > 0 ? `${stats.savedPct}%` : '—'}
+        </View>
+      )}
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Export Action Row */}
+        <View style={styles.exportRow}>
+          <Pressable
+            onPress={handleExportCSV}
+            disabled={exporting}
+            style={[
+              styles.exportBtn,
+              { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
+            ]}
+          >
+            <Ionicons name="document-text-outline" size={16} color={colors.primary} />
+            <Text style={[styles.exportBtnText, { color: colors.primary }]}>
+              Export CSV
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={handleExportPDF}
+            disabled={exporting}
+            style={[styles.exportBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+          >
+            <Ionicons name="print-outline" size={16} color={colors.textOnPrimary} />
+            <Text style={[styles.exportBtnText, { color: colors.textOnPrimary }]}>
+              Export PDF
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Consumed vs. Discarded Donut Chart */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.cardTitle, { color: colors.text }]}>
+            Consumed vs. Discarded
           </Text>
-          <Text style={[styles.heroSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
             {stats.totalLogged > 0
-              ? `${stats.consumedCount} consumed vs ${stats.discardedCount} discarded`
-              : 'Finish or discard items using the – stepper to start building your report.'}
+              ? `${stats.totalLogged} total units resolved`
+              : 'Resolve items to populate your savings ratio'}
           </Text>
+          <DonutChart
+            consumed={stats.consumedCount}
+            discarded={stats.discardedCount}
+          />
         </View>
 
         {/* Financial Impact Row */}
@@ -105,33 +197,102 @@ export function ReportsScreen() {
           </View>
         </View>
 
-        {/* Active Inventory Snapshot */}
+        {/* 6-Month Waste Trend Bar Chart */}
         <View
           style={[
-            styles.infoCard,
+            styles.card,
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
           <Text style={[styles.cardTitle, { color: colors.text }]}>
-            Current Pantry Health
+            6-Month Activity Trend
           </Text>
-          <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>
-            {summary.total} active batches tracked · {summary.expiringSoon} expiring soon ·{' '}
-            {summary.expired} expired.
+          <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
+            Sage = Consumed · Terracotta = Discarded
           </Text>
-          <Text style={[styles.roadmapNote, { color: colors.primary }]}>
-            Phase 4 adds interactive donut/trend charts and CSV/PDF export here.
-          </Text>
+          <MonthlyTrendChart logs={logs} />
         </View>
 
+        {/* Upcoming Expirations (Next 7 / 30 Days Filter) */}
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Upcoming Expirations ({upcomingItems.length})
+          </Text>
+          <View style={styles.windowToggle}>
+            {[7, 30].map((days) => {
+              const active = windowDays === days;
+              return (
+                <Pressable
+                  key={days}
+                  onPress={() => setWindowDays(days)}
+                  style={[
+                    styles.windowChip,
+                    {
+                      backgroundColor: active ? colors.primary : colors.surface,
+                      borderColor: active ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.windowChipText,
+                      { color: active ? colors.textOnPrimary : colors.textSecondary },
+                    ]}
+                  >
+                    {days}d
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        {upcomingItems.length === 0 ? (
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>
+              Nothing expiring within the next {windowDays} days!
+            </Text>
+          </View>
+        ) : (
+          upcomingItems.map((item) => (
+            <View
+              key={item.id}
+              style={[
+                styles.logRow,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.logTitle, { color: colors.text }]}>
+                  {item.product?.name}
+                </Text>
+                <Text style={[styles.logMeta, { color: colors.textSecondary }]}>
+                  {item.location?.name} · {item.quantity} {item.unit} ·{' '}
+                  {formatDisplayDate(item.expiry_date, settings.dateFormat)}
+                </Text>
+              </View>
+              <StatusBadge
+                status={item.status}
+                label={formatRelativeExpiry(item.expiry_date)}
+                compact
+              />
+            </View>
+          ))
+        )}
+
         {/* Recent Consumption & Waste Activity Log */}
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        <Text style={[styles.sectionTitle, { color: colors.text, marginTop: 12, marginBottom: 10 }]}>
           Recent Activity ({logs.length})
         </Text>
         {logs.length === 0 ? (
           <View
             style={[
-              styles.infoCard,
+              styles.card,
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
@@ -213,32 +374,62 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
+  noticeBanner: {
+    marginHorizontal: 20,
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  noticeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
   content: {
     paddingHorizontal: 20,
     paddingTop: 14,
     paddingBottom: 110,
   },
-  heroCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 20,
-    alignItems: 'center',
+  exportRow: {
+    flexDirection: 'row',
+    gap: 10,
     marginBottom: 14,
   },
-  heroLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+  exportBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
   },
-  heroPercent: {
-    fontSize: 38,
-    fontWeight: '800',
-    marginVertical: 4,
-  },
-  heroSub: {
+  exportBtnText: {
     fontSize: 13,
-    textAlign: 'center',
+    fontWeight: '700',
+  },
+  card: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 16,
+    marginBottom: 14,
+  },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  cardSub: {
+    fontSize: 12,
+    marginTop: 2,
+    marginBottom: 12,
+  },
+  cardDesc: {
+    fontSize: 13,
     lineHeight: 18,
   },
   row: {
@@ -262,30 +453,30 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 2,
   },
-  infoCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  cardDesc: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  roadmapNote: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 10,
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    marginBottom: 10,
   },
   sectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    marginTop: 18,
-    marginBottom: 10,
+  },
+  windowToggle: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  windowChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  windowChipText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   logRow: {
     flexDirection: 'row',
