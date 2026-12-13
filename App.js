@@ -1,0 +1,109 @@
+import React, { useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { SettingsProvider } from './src/context/SettingsContext';
+import { InventoryProvider } from './src/context/InventoryContext';
+import { PhoneFrame } from './src/components/PhoneFrame';
+import { FloatingNavBar } from './src/components/FloatingNavBar';
+import { WelcomeAuthScreen } from './src/screens/WelcomeAuthScreen';
+import { DashboardScreen } from './src/screens/DashboardScreen';
+import { LocationDetailScreen } from './src/screens/LocationDetailScreen';
+import { ReportsScreen } from './src/screens/ReportsScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
+import { QuickAddModal } from './src/screens/QuickAddModal';
+
+function ExpiraShell() {
+  const { colors, isDark } = useTheme();
+  const { user, loading } = useAuth();
+
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+
+  if (loading) {
+    return (
+      <View style={[styles.loader, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <PhoneFrame>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+        {!user ? (
+          <WelcomeAuthScreen />
+        ) : (
+          <View style={styles.main}>
+            {selectedLocation ? (
+              <LocationDetailScreen
+                location={selectedLocation}
+                onBack={() => setSelectedLocation(null)}
+              />
+            ) : activeTab === 'dashboard' ? (
+              <DashboardScreen
+                onOpenLocation={(loc) => setSelectedLocation(loc)}
+                onOpenExpiring={() => setActiveTab('expiring')}
+              />
+            ) : activeTab === 'expiring' ? (
+              <LocationDetailScreen location={null} onBack={null} />
+            ) : activeTab === 'reports' ? (
+              <ReportsScreen />
+            ) : (
+              <SettingsScreen />
+            )}
+
+            <FloatingNavBar
+              activeTab={selectedLocation ? 'dashboard' : activeTab}
+              onSelectTab={(tab) => {
+                setSelectedLocation(null);
+                setActiveTab(tab);
+              }}
+              onPressAdd={() => setShowQuickAdd(true)}
+            />
+
+            <QuickAddModal
+              visible={showQuickAdd}
+              defaultLocationId={selectedLocation?.id || null}
+              onClose={() => setShowQuickAdd(false)}
+            />
+          </View>
+        )}
+      </SafeAreaView>
+    </PhoneFrame>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <SettingsProvider>
+          <AuthProvider>
+            <InventoryProvider>
+              <ExpiraShell />
+            </InventoryProvider>
+          </AuthProvider>
+        </SettingsProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+  },
+  main: {
+    flex: 1,
+  },
+  loader: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
