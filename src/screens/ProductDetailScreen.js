@@ -21,6 +21,7 @@ import {
   formatDisplayDate,
   formatRelativeExpiry,
   getExpiryStatus,
+  isValidDateString,
   QUICK_DATE_CHIPS,
 } from '../utils/expiry';
 
@@ -42,11 +43,17 @@ export function ProductDetailScreen({ item, onBack }) {
     item.unit_price ? String(item.unit_price) : ''
   );
   const [saving, setSaving] = useState(false);
+  const [dateError, setDateError] = useState('');
 
   const liveStatus = getExpiryStatus(expiryDate, parseInt(alertDays, 10) || 7);
 
   const handleSave = async () => {
-    if (!name.trim() || !expiryDate.trim()) return;
+    if (!name.trim()) return;
+    if (!isValidDateString(expiryDate.trim())) {
+      setDateError('Please enter a valid date in YYYY-MM-DD format.');
+      return;
+    }
+    setDateError('');
     setSaving(true);
     try {
       await updateItem({
@@ -350,7 +357,10 @@ export function ProductDetailScreen({ item, onBack }) {
 
         <TextInput
           value={expiryDate}
-          onChangeText={setExpiryDate}
+          onChangeText={(val) => {
+            setExpiryDate(val);
+            if (dateError) setDateError('');
+          }}
           placeholder="YYYY-MM-DD"
           placeholderTextColor={colors.textMuted}
           style={[
@@ -358,10 +368,15 @@ export function ProductDetailScreen({ item, onBack }) {
             {
               color: colors.text,
               backgroundColor: colors.surfaceElevated,
-              borderColor: colors.border,
+              borderColor: dateError ? colors.statusExpired : colors.border,
             },
           ]}
         />
+        {Boolean(dateError) && (
+          <Text style={{ color: colors.statusExpired, fontSize: 12, marginTop: -8, marginBottom: 10 }}>
+            {dateError}
+          </Text>
+        )}
 
         {/* Quantity, Unit, Alert Threshold, Price */}
         <View style={styles.row}>

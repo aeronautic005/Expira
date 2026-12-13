@@ -29,12 +29,33 @@ export function toDateString(date = new Date()) {
 }
 
 /**
+ * Validates strict YYYY-MM-DD calendar dates (guards against invalid months/days like 2026-02-31).
+ */
+export function isValidDateString(dateStr) {
+  if (typeof dateStr !== 'string') return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const check = new Date(year, month - 1, day);
+  return (
+    check.getFullYear() === year &&
+    check.getMonth() === month - 1 &&
+    check.getDate() === day
+  );
+}
+
+/**
  * Parses YYYY-MM-DD as a local midnight Date (avoids UTC timezone rollover bugs).
  */
 export function parseLocalDate(dateStr) {
   if (!dateStr) return new Date();
-  const [y, m, d] = String(dateStr).split('T')[0].split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0);
+  const base = String(dateStr).split('T')[0];
+  if (!isValidDateString(base)) return new Date();
+  const [y, m, d] = base.split('-').map(Number);
+  return new Date(y, m - 1, d, 0, 0, 0, 0);
 }
 
 /**

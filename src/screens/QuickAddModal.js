@@ -18,7 +18,7 @@ import { useSettings } from '../context/SettingsContext';
 import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 import { lookupBarcodeProduct } from '../services/barcodeLookup';
 import { pickProductPhoto, takeProductPhoto } from '../utils/photoPicker';
-import { addDaysToDate, formatDisplayDate, QUICK_DATE_CHIPS } from '../utils/expiry';
+import { addDaysToDate, formatDisplayDate, isValidDateString, QUICK_DATE_CHIPS } from '../utils/expiry';
 
 export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
   const { colors } = useTheme();
@@ -40,6 +40,7 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
   const [expiryDate, setExpiryDate] = useState(addDaysToDate(7));
   const [unitPrice, setUnitPrice] = useState('');
   const [saving, setSaving] = useState(false);
+  const [dateError, setDateError] = useState('');
 
   const [scannerOpen, setScannerOpen] = useState(false);
   const [lookingUp, setLookingUp] = useState(false);
@@ -117,7 +118,12 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
   };
 
   const handleSave = async () => {
-    if (!name.trim() || !expiryDate.trim()) return;
+    if (!name.trim()) return;
+    if (!isValidDateString(expiryDate.trim())) {
+      setDateError('Please enter a valid date in YYYY-MM-DD format.');
+      return;
+    }
+    setDateError('');
     setSaving(true);
     try {
       await addItem({
@@ -437,7 +443,10 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
             <TextInput
               ref={expiryInputRef}
               value={expiryDate}
-              onChangeText={setExpiryDate}
+              onChangeText={(val) => {
+                setExpiryDate(val);
+                if (dateError) setDateError('');
+              }}
               placeholder="YYYY-MM-DD"
               placeholderTextColor={colors.textMuted}
               style={[
@@ -445,10 +454,15 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
                 {
                   color: colors.text,
                   backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
+                  borderColor: dateError ? colors.statusExpired : colors.border,
                 },
               ]}
             />
+            {Boolean(dateError) && (
+              <Text style={{ color: colors.statusExpired, fontSize: 12, marginTop: -8, marginBottom: 10 }}>
+                {dateError}
+              </Text>
+            )}
 
             {/* Quantity, Unit, Optional Price */}
             <View style={styles.row}>
