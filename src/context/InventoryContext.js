@@ -10,13 +10,16 @@ import {
   updateInventoryItemQuantity,
 } from '../services/database';
 import { syncWithCloud } from '../services/sync';
+import { rescheduleExpirationNotifications } from '../services/notifications';
 import { EXPIRY_STATUS, getExpiryStatus } from '../utils/expiry';
 import { useAuth } from './AuthContext';
+import { useSettings } from './SettingsContext';
 
 const InventoryContext = createContext(null);
 
 export function InventoryProvider({ children }) {
   const { user } = useAuth();
+  const { settings } = useSettings();
   const [locations, setLocations] = useState([]);
   const [products, setProducts] = useState([]);
   const [items, setItems] = useState([]);
@@ -91,6 +94,27 @@ export function InventoryProvider({ children }) {
     });
   }, [items, productsById, locationsById]);
 
+  // Enrich logs with product metadata for Recent Activity history
+  const enrichedLogs = useMemo(() => {
+    return logs.map((entry) => ({
+      ...entry,
+      product: productsById[entry.product_id] || { name: 'Pantry Item' },
+    }));
+  }, [logs, productsById]);
+
+  // Automatically reschedule local notifications when inventory or reminder settings change
+  useEffect(() => {
+    if (!ready) return;
+    rescheduleExpirationNotifications(enrichedItems, settings).catch(() => {});
+  }, [
+    ready,
+    enrichedItems,
+    settings.notificationsEnabled,
+    settings.dailyDigestEnabled,
+    settings.dailyDigestHour,
+    settings.defaultAlertDays,
+  ]);
+
   const summary = useMemo(() => {
     let expired = 0;
     let expiringSoon = 0;
@@ -160,7 +184,7 @@ export function InventoryProvider({ children }) {
       locations,
       products,
       items: enrichedItems,
-      logs,
+      logs: enrichedLogs,
       summary,
       syncState,
       refresh,

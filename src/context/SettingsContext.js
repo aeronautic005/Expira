@@ -17,11 +17,20 @@ export const DATE_FORMAT_OPTIONS = [
   { id: 'YYYY-MM-DD', example: '2026-12-13' },
 ];
 
+export const DIGEST_HOUR_OPTIONS = [
+  { hour: 8, label: '8:00 AM' },
+  { hour: 9, label: '9:00 AM' },
+  { hour: 12, label: '12:00 PM' },
+  { hour: 18, label: '6:00 PM' },
+  { hour: 20, label: '8:00 PM' },
+];
+
 const DEFAULT_SETTINGS = {
   currencySymbol: '$',
   currencyCode: 'USD',
   dateFormat: 'MMM DD, YYYY',
   defaultAlertDays: 7,
+  notificationsEnabled: true,
   dailyDigestEnabled: true,
   dailyDigestHour: 9,
 };

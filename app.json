@@ -43,6 +43,12 @@
         {
           "photosPermission": "Allow Expira to attach photos to your inventory items."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#56748C"
+        }
       ]
     ]
   }

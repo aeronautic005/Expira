@@ -5,11 +5,12 @@ import { useTheme } from '../theme/ThemeContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { WaveDivider } from '../components/WaveDivider';
+import { formatDisplayDate } from '../utils/expiry';
 
 export function ReportsScreen() {
   const { colors } = useTheme();
   const { logs, summary } = useInventory();
-  const { formatMoney } = useSettings();
+  const { settings, formatMoney } = useSettings();
 
   const stats = useMemo(() => {
     let consumedCount = 0;
@@ -122,6 +123,74 @@ export function ReportsScreen() {
             Phase 4 adds interactive donut/trend charts and CSV/PDF export here.
           </Text>
         </View>
+
+        {/* Recent Consumption & Waste Activity Log */}
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          Recent Activity ({logs.length})
+        </Text>
+        {logs.length === 0 ? (
+          <View
+            style={[
+              styles.infoCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>
+              No consumed or discarded items logged yet. Step an item down to 0 or tap
+              Mark Consumed / Discarded on Product Details to log activity.
+            </Text>
+          </View>
+        ) : (
+          logs.slice(0, 15).map((entry) => {
+            const isConsumed = entry.action === 'CONSUMED';
+            return (
+              <View
+                key={entry.id}
+                style={[
+                  styles.logRow,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.logIcon,
+                    {
+                      backgroundColor: isConsumed
+                        ? colors.statusValidBg
+                        : colors.statusExpiredBg,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={isConsumed ? 'checkmark-circle' : 'trash'}
+                    size={18}
+                    color={isConsumed ? colors.statusValid : colors.statusExpired}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.logTitle, { color: colors.text }]}>
+                    {entry.product?.name || 'Pantry Item'}
+                  </Text>
+                  <Text style={[styles.logMeta, { color: colors.textSecondary }]}>
+                    {isConsumed ? 'Consumed' : 'Discarded'} · Qty {entry.quantity} ·{' '}
+                    {formatDisplayDate(entry.logged_at, settings.dateFormat)}
+                  </Text>
+                </View>
+                {Number(entry.estimated_value) > 0 && (
+                  <Text
+                    style={[
+                      styles.logValue,
+                      { color: isConsumed ? colors.statusValid : colors.statusExpired },
+                    ]}
+                  >
+                    {isConsumed ? '+' : '-'}
+                    {formatMoney(entry.estimated_value)}
+                  </Text>
+                )}
+              </View>
+            );
+          })
+        )}
       </ScrollView>
     </View>
   );
@@ -211,5 +280,39 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     marginTop: 10,
+  },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: 18,
+    marginBottom: 10,
+  },
+  logRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 10,
+  },
+  logIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  logMeta: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  logValue: {
+    fontSize: 13,
+    fontWeight: '800',
   },
 });

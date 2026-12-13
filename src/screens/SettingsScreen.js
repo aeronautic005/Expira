@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -7,8 +7,14 @@ import { useInventory } from '../context/InventoryContext';
 import {
   CURRENCY_OPTIONS,
   DATE_FORMAT_OPTIONS,
+  DIGEST_HOUR_OPTIONS,
   useSettings,
 } from '../context/SettingsContext';
+import {
+  buildNotificationPlan,
+  formatHourLabel,
+  sendTestNotification,
+} from '../services/notifications';
 import { WaveDivider } from '../components/WaveDivider';
 
 const THEME_OPTIONS = [
@@ -22,19 +28,62 @@ const ALERT_LEAD_OPTIONS = [3, 7, 14];
 export function SettingsScreen() {
   const { colors, preference, setPreference } = useTheme();
   const { user, isCloudAvailable, signOut } = useAuth();
-  const { syncState, triggerSync } = useInventory();
+  const { items, syncState, triggerSync } = useInventory();
   const { settings, updateSettings } = useSettings();
+
+  const [testBanner, setTestBanner] = useState(null);
+
+  const notificationPlan = useMemo(
+    () => buildNotificationPlan(items, settings),
+    [items, settings]
+  );
+
+  const handleTestNotification = async () => {
+    const res = await sendTestNotification(items, settings);
+    if (res.delivered === 'denied') {
+      setTestBanner({
+        title: 'Permission Needed',
+        body: 'Enable notifications for Expira in your device settings.',
+      });
+    } else {
+      setTestBanner({
+        title: res.title,
+        body: res.body,
+      });
+    }
+    setTimeout(() => setTestBanner(null), 5000);
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Appearance, preferences & cloud sync
+          Appearance, reminders & cloud sync
         </Text>
       </View>
 
       <WaveDivider />
+
+      {/* Cozy In-App Test Notification Banner */}
+      {testBanner && (
+        <View
+          style={[
+            styles.toastBanner,
+            { backgroundColor: colors.dockBg, borderColor: colors.primary },
+          ]}
+        >
+          <Ionicons name="notifications" size={18} color={colors.secondary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.toastTitle, { color: colors.dockIconActive }]}>
+              {testBanner.title}
+            </Text>
+            <Text style={[styles.toastBody, { color: colors.dockIcon }]}>
+              {testBanner.body}
+            </Text>
+          </View>
+        </View>
+      )}
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Account & Cloud Sync Card */}
@@ -53,9 +102,7 @@ export function SettingsScreen() {
                 {user?.name || 'My Pantry'}
               </Text>
               <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
-                {user?.isGuest
-                  ? 'Local Offline Mode'
-                  : user?.email || 'Cloud Account'}
+                {user?.isGuest ? 'Local Offline Mode' : user?.email || 'Cloud Account'}
               </Text>
             </View>
           </View>
@@ -81,7 +128,11 @@ export function SettingsScreen() {
               onPress={signOut}
               style={[
                 styles.smallBtn,
-                { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 },
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                },
               ]}
             >
               <Text style={[styles.smallBtnText, { color: colors.text }]}>
@@ -89,6 +140,166 @@ export function SettingsScreen() {
               </Text>
             </Pressable>
           </View>
+        </View>
+
+        {/* Smart Expiration Reminders Section */}
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+          Smart Expiration Reminders
+        </Text>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.toggleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.toggleTitle, { color: colors.text }]}>
+                Expiration Alerts
+              </Text>
+              <Text style={[styles.toggleSub, { color: colors.textSecondary }]}>
+                Remind you before items expire
+              </Text>
+            </View>
+            <Switch
+              value={settings.notificationsEnabled}
+              onValueChange={(val) => updateSettings({ notificationsEnabled: val })}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor={colors.surfaceElevated}
+            />
+          </View>
+
+          {settings.notificationsEnabled && (
+            <>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+              <Text style={[styles.subLabel, { color: colors.textSecondary }]}>
+                Reminder Style
+              </Text>
+              <View style={styles.segmentedRowCompact}>
+                <Pressable
+                  onPress={() => updateSettings({ dailyDigestEnabled: true })}
+                  style={[
+                    styles.segmentBtn,
+                    {
+                      backgroundColor: settings.dailyDigestEnabled
+                        ? colors.primary
+                        : colors.surfaceElevated,
+                      borderColor: settings.dailyDigestEnabled
+                        ? colors.primary
+                        : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      {
+                        color: settings.dailyDigestEnabled
+                          ? colors.textOnPrimary
+                          : colors.text,
+                      },
+                    ]}
+                  >
+                    Daily Digest
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => updateSettings({ dailyDigestEnabled: false })}
+                  style={[
+                    styles.segmentBtn,
+                    {
+                      backgroundColor: !settings.dailyDigestEnabled
+                        ? colors.primary
+                        : colors.surfaceElevated,
+                      borderColor: !settings.dailyDigestEnabled
+                        ? colors.primary
+                        : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      {
+                        color: !settings.dailyDigestEnabled
+                          ? colors.textOnPrimary
+                          : colors.text,
+                      },
+                    ]}
+                  >
+                    Per-Item Alerts
+                  </Text>
+                </Pressable>
+              </View>
+
+              <Text style={[styles.subLabel, { color: colors.textSecondary }]}>
+                Reminder Time ({formatHourLabel(settings.dailyDigestHour)})
+              </Text>
+              <View style={styles.chipWrapCompact}>
+                {DIGEST_HOUR_OPTIONS.map((opt) => {
+                  const active = settings.dailyDigestHour === opt.hour;
+                  return (
+                    <Pressable
+                      key={opt.hour}
+                      onPress={() => updateSettings({ dailyDigestHour: opt.hour })}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: active
+                            ? colors.primary
+                            : colors.surfaceElevated,
+                          borderColor: active ? colors.primary : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          { color: active ? colors.textOnPrimary : colors.text },
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {/* Live Scheduled Digest Preview */}
+              <View
+                style={[
+                  styles.previewBox,
+                  { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.previewHeader}>
+                  <Ionicons name="notifications-outline" size={15} color={colors.primary} />
+                  <Text style={[styles.previewHeading, { color: colors.primary }]}>
+                    {settings.dailyDigestEnabled
+                      ? `Daily Digest Preview · ${formatHourLabel(settings.dailyDigestHour)}`
+                      : `Scheduled Per-Item Alerts (${notificationPlan.perItemTriggers.length})`}
+                  </Text>
+                </View>
+                <Text style={[styles.previewBody, { color: colors.text }]}>
+                  {settings.dailyDigestEnabled
+                    ? notificationPlan.digest.body
+                    : notificationPlan.perItemTriggers[0]?.body ||
+                      'No upcoming future item triggers yet.'}
+                </Text>
+
+                <Pressable
+                  onPress={handleTestNotification}
+                  style={[styles.testBtn, { backgroundColor: colors.primary }]}
+                >
+                  <Ionicons name="paper-plane-outline" size={14} color={colors.textOnPrimary} />
+                  <Text style={[styles.testBtnText, { color: colors.textOnPrimary }]}>
+                    Send Test Alert
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          )}
         </View>
 
         {/* Theme Selector (Light / Dark / Auto) */}
@@ -241,6 +452,24 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
+  toastBanner: {
+    marginHorizontal: 20,
+    marginTop: 8,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  toastTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  toastBody: {
+    fontSize: 12,
+    marginTop: 2,
+  },
   content: {
     paddingHorizontal: 20,
     paddingTop: 14,
@@ -250,7 +479,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     padding: 16,
-    marginBottom: 20,
+    marginBottom: 18,
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -291,6 +520,73 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  toggleTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  toggleSub: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 14,
+    opacity: 0.7,
+  },
+  subLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  segmentedRowCompact: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+  },
+  chipWrapCompact: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 14,
+  },
+  previewBox: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+  },
+  previewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
+  previewHeading: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  previewBody: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 10,
+  },
+  testBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 12,
+  },
+  testBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
   sectionLabel: {
     fontSize: 12,
     fontWeight: '700',
@@ -325,12 +621,12 @@ const styles = StyleSheet.create({
   },
   chip: {
     paddingHorizontal: 13,
-    paddingVertical: 9,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
   },
   chipText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
   },
 });
