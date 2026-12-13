@@ -11,6 +11,7 @@ import { FloatingNavBar } from './src/components/FloatingNavBar';
 import { WelcomeAuthScreen } from './src/screens/WelcomeAuthScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { LocationDetailScreen } from './src/screens/LocationDetailScreen';
+import { ProductDetailScreen } from './src/screens/ProductDetailScreen';
 import { ReportsScreen } from './src/screens/ReportsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { QuickAddModal } from './src/screens/QuickAddModal';
@@ -21,6 +22,7 @@ function ExpiraShell() {
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedLocation, setSelectedLocation] = useState(null);
+  const [selectedItem, setSelectedItem] = useState(null);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
 
   if (loading) {
@@ -39,18 +41,29 @@ function ExpiraShell() {
           <WelcomeAuthScreen />
         ) : (
           <View style={styles.main}>
-            {selectedLocation ? (
+            {selectedItem ? (
+              <ProductDetailScreen
+                item={selectedItem}
+                onBack={() => setSelectedItem(null)}
+              />
+            ) : selectedLocation ? (
               <LocationDetailScreen
                 location={selectedLocation}
                 onBack={() => setSelectedLocation(null)}
+                onSelectItem={(item) => setSelectedItem(item)}
               />
             ) : activeTab === 'dashboard' ? (
               <DashboardScreen
                 onOpenLocation={(loc) => setSelectedLocation(loc)}
                 onOpenExpiring={() => setActiveTab('expiring')}
+                onSelectItem={(item) => setSelectedItem(item)}
               />
             ) : activeTab === 'expiring' ? (
-              <LocationDetailScreen location={null} onBack={null} />
+              <LocationDetailScreen
+                location={null}
+                onBack={null}
+                onSelectItem={(item) => setSelectedItem(item)}
+              />
             ) : activeTab === 'reports' ? (
               <ReportsScreen />
             ) : (
@@ -58,8 +71,9 @@ function ExpiraShell() {
             )}
 
             <FloatingNavBar
-              activeTab={selectedLocation ? 'dashboard' : activeTab}
+              activeTab={selectedLocation || selectedItem ? 'dashboard' : activeTab}
               onSelectTab={(tab) => {
+                setSelectedItem(null);
                 setSelectedLocation(null);
                 setActiveTab(tab);
               }}

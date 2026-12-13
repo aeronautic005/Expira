@@ -527,6 +527,116 @@ export async function resolveAndRemoveItem({ item, action }) {
   return logEntry;
 }
 
+export async function findProductByBarcode(barcode) {
+  const clean = barcode ? String(barcode).trim() : '';
+  if (!clean) return null;
+
+  if (Platform.OS === 'web') {
+    const store = await readWebStore();
+    return store.products.find((p) => p.barcode === clean && !p.deleted_at) || null;
+  }
+
+  const db = await getSqliteDb();
+  return (
+    (await db.getFirstAsync(
+      'SELECT * FROM products WHERE barcode = ? AND deleted_at IS NULL',
+      [clean]
+    )) || null
+  );
+}
+
+export async function updateInventoryItemAndProduct({
+  itemId,
+  productId,
+  name,
+  brand = '',
+  barcode = null,
+  category = '',
+  image_path = null,
+  location_id,
+  quantity = 1,
+  unit = 'pcs',
+  expiry_date,
+  alert_days_before = 7,
+  unit_price = 0,
+}) {
+  const nowIso = new Date().toISOString();
+  const cleanBarcode = barcode && String(barcode).trim() ? String(barcode).trim() : null;
+  const cleanName = name.trim();
+  const cleanBrand = brand ? brand.trim() : null;
+
+  if (Platform.OS === 'web') {
+    const store = await readWebStore();
+    const prod = store.products.find((p) => p.id === productId);
+    if (prod) {
+      prod.name = cleanName;
+      prod.brand = cleanBrand;
+      prod.barcode = cleanBarcode;
+      prod.category = category || prod.category;
+      prod.image_path = image_path;
+      prod.updated_at = nowIso;
+      prod.sync_status = 'pending';
+    }
+    const item = store.inventory_items.find((i) => i.id === itemId);
+    if (item) {
+      item.location_id = location_id;
+      item.quantity = Math.max(1, Number(quantity) || 1);
+      item.unit = unit || 'pcs';
+      item.expiry_date = expiry_date;
+      item.alert_days_before = Number(alert_days_before) || 7;
+      item.unit_price = Number(unit_price) || 0;
+      item.updated_at = nowIso;
+      item.sync_status = 'pending';
+    }
+    await writeWebStore(store);
+    return;
+  }
+
+  const db = await getSqliteDb();
+  await db.runAsync(
+    `UPDATE products
+     SET name = ?, brand = ?, barcode = ?, category = ?, image_path = ?, updated_at = ?, sync_status = 'pending'
+     WHERE id = ?`,
+    [cleanName, cleanBrand, cleanBarcode, category || null, image_path, nowIso, productId]
+  );
+  await db.runAsync(
+    `UPDATE inventory_items
+     SET location_id = ?, quantity = ?, unit = ?, expiry_date = ?, alert_days_before = ?, unit_price = ?, updated_at = ?, sync_status = 'pending'
+     WHERE id = ?`,
+    [
+      location_id,
+      Math.max(1, Number(quantity) || 1),
+      unit || 'pcs',
+      expiry_date,
+      Number(alert_days_before) || 7,
+      Number(unit_price) || 0,
+      nowIso,
+      itemId,
+    ]
+  );
+}
+
+export async function deleteInventoryItem(itemId) {
+  const nowIso = new Date().toISOString();
+  if (Platform.OS === 'web') {
+    const store = await readWebStore();
+    const target = store.inventory_items.find((i) => i.id === itemId);
+    if (target) {
+      target.deleted_at = nowIso;
+      target.updated_at = nowIso;
+      target.sync_status = 'pending';
+      await writeWebStore(store);
+    }
+    return;
+  }
+
+  const db = await getSqliteDb();
+  await db.runAsync(
+    `UPDATE inventory_items SET deleted_at = ?, updated_at = ?, sync_status = 'pending' WHERE id = ?`,
+    [nowIso, nowIso, itemId]
+  );
+}
+
 export async function getPendingSyncBatch() {
   if (Platform.OS === 'web') {
     const store = await readWebStore();

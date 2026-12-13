@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +15,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
+import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
+import { lookupBarcodeProduct } from '../services/barcodeLookup';
+import { pickProductPhoto, takeProductPhoto } from '../utils/photoPicker';
 import { addDaysToDate, formatDisplayDate, QUICK_DATE_CHIPS } from '../utils/expiry';
 
 export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
@@ -19,9 +25,13 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
   const { locations, addItem } = useInventory();
   const { settings } = useSettings();
 
+  const expiryInputRef = useRef(null);
+
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [barcode, setBarcode] = useState('');
+  const [category, setCategory] = useState('');
+  const [imagePath, setImagePath] = useState(null);
   const [locationId, setLocationId] = useState(
     defaultLocationId || locations[0]?.id || 'loc-pantry'
   );
@@ -31,6 +41,10 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
   const [unitPrice, setUnitPrice] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [lookupBanner, setLookupBanner] = useState(null);
+
   const effectiveLocationId =
     locations.find((l) => l.id === locationId)?.id || locations[0]?.id || 'loc-pantry';
 
@@ -38,10 +52,68 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
     setName('');
     setBrand('');
     setBarcode('');
+    setCategory('');
+    setImagePath(null);
     setQuantity('1');
     setUnit('pcs');
     setExpiryDate(addDaysToDate(7));
     setUnitPrice('');
+    setLookupBanner(null);
+  };
+
+  const handleBarcodeLookup = async (codeToLookup) => {
+    const clean = String(codeToLookup || barcode).trim();
+    if (!clean) return;
+    setBarcode(clean);
+    setLookingUp(true);
+    setLookupBanner(null);
+
+    try {
+      const result = await lookupBarcodeProduct(clean);
+      if (result.found && result.product) {
+        const p = result.product;
+        if (p.name) setName(p.name);
+        if (p.brand) setBrand(p.brand);
+        if (p.category) setCategory(p.category);
+        if (p.image_path) setImagePath(p.image_path);
+        if (p.default_shelf_life_days) {
+          setExpiryDate(addDaysToDate(p.default_shelf_life_days));
+        }
+
+        setLookupBanner({
+          type: 'success',
+          text:
+            result.source === 'local_cache'
+              ? 'Instant match from your offline product cache! Set the expiry date below.'
+              : 'Auto-filled from Open Food Facts! Confirm the expiry date below.',
+        });
+
+        // Focus expiry date field immediately after successful barcode auto-fill
+        setTimeout(() => {
+          expiryInputRef.current?.focus?.();
+        }, 200);
+      } else {
+        setLookupBanner({
+          type: 'info',
+          text:
+            result.source === 'offline'
+              ? 'Offline right now — enter details manually and it will be cached for future scans.'
+              : 'Barcode not found in catalog — enter details once and Expira will remember it!',
+        });
+      }
+    } finally {
+      setLookingUp(false);
+    }
+  };
+
+  const handlePickPhoto = async () => {
+    const res = await pickProductPhoto();
+    if (res.uri) setImagePath(res.uri);
+  };
+
+  const handleTakePhoto = async () => {
+    const res = await takeProductPhoto();
+    if (res.uri) setImagePath(res.uri);
   };
 
   const handleSave = async () => {
@@ -52,6 +124,8 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
         name: name.trim(),
         brand: brand.trim(),
         barcode: barcode.trim() || null,
+        category: category.trim() || null,
+        image_path: imagePath,
         location_id: effectiveLocationId,
         quantity: Math.max(1, parseInt(quantity, 10) || 1),
         unit: unit.trim() || 'pcs',
@@ -79,32 +153,183 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
             <Text style={[styles.title, { color: colors.text }]}>Add Item</Text>
             <Pressable
               onPress={onClose}
-              style={[styles.closeBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              style={[
+                styles.closeBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
             >
               <Ionicons name="close" size={18} color={colors.text} />
             </Pressable>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {/* Barcode Scanner Teaser (wired to camera + Open Food Facts in Phase 2) */}
-            <View
-              style={[
+            {/* Scan Barcode Hero CTA */}
+            <Pressable
+              onPress={() => setScannerOpen(true)}
+              style={({ pressed }) => [
                 styles.scanBanner,
                 { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
+                pressed && { opacity: 0.88 },
               ]}
             >
-              <Ionicons name="barcode-outline" size={22} color={colors.primary} />
+              <View style={[styles.scanIconWrap, { backgroundColor: colors.primary }]}>
+                <Ionicons name="barcode-outline" size={20} color={colors.textOnPrimary} />
+              </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.scanTitle, { color: colors.primary }]}>
-                  Barcode Auto-Fill (Phase 2)
+                  Scan Product Barcode
                 </Text>
                 <Text style={[styles.scanSub, { color: colors.textSecondary }]}>
-                  Camera scan + Open Food Facts lookup coming next. You can enter a barcode manually below.
+                  Auto-fills name, brand & photo via offline cache or Open Food Facts
                 </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+            </Pressable>
+
+            {/* Lookup Status Banner */}
+            {lookingUp && (
+              <View
+                style={[
+                  styles.statusBanner,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+                  Looking up barcode...
+                </Text>
+              </View>
+            )}
+
+            {lookupBanner && !lookingUp && (
+              <View
+                style={[
+                  styles.statusBanner,
+                  {
+                    backgroundColor:
+                      lookupBanner.type === 'success'
+                        ? colors.statusValidBg
+                        : colors.surface,
+                    borderColor:
+                      lookupBanner.type === 'success'
+                        ? colors.statusValidBorder
+                        : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={
+                    lookupBanner.type === 'success'
+                      ? 'checkmark-circle'
+                      : 'information-circle-outline'
+                  }
+                  size={16}
+                  color={
+                    lookupBanner.type === 'success' ? colors.statusValid : colors.primary
+                  }
+                />
+                <Text style={[styles.statusText, { color: colors.text }]}>
+                  {lookupBanner.text}
+                </Text>
+              </View>
+            )}
+
+            {/* Product Thumbnail & Manual Photo Upload */}
+            <View style={styles.photoRow}>
+              {imagePath ? (
+                <Image source={{ uri: imagePath }} style={styles.thumbnail} />
+              ) : (
+                <View
+                  style={[
+                    styles.thumbnailPlaceholder,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Ionicons name="image-outline" size={22} color={colors.textMuted} />
+                </View>
+              )}
+
+              <View style={styles.photoActions}>
+                <Pressable
+                  onPress={handlePickPhoto}
+                  style={[
+                    styles.photoBtn,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Ionicons name="images-outline" size={15} color={colors.primary} />
+                  <Text style={[styles.photoBtnText, { color: colors.primary }]}>
+                    {imagePath ? 'Change Photo' : 'Upload Photo'}
+                  </Text>
+                </Pressable>
+
+                {Platform.OS !== 'web' && (
+                  <Pressable
+                    onPress={handleTakePhoto}
+                    style={[
+                      styles.photoBtn,
+                      { backgroundColor: colors.surface, borderColor: colors.border },
+                    ]}
+                  >
+                    <Ionicons name="camera-outline" size={15} color={colors.primary} />
+                    <Text style={[styles.photoBtnText, { color: colors.primary }]}>
+                      Camera
+                    </Text>
+                  </Pressable>
+                )}
+
+                {imagePath && (
+                  <Pressable
+                    onPress={() => setImagePath(null)}
+                    style={[
+                      styles.photoBtn,
+                      { backgroundColor: colors.statusExpiredBg, borderColor: colors.statusExpiredBorder },
+                    ]}
+                  >
+                    <Ionicons name="trash-outline" size={15} color={colors.statusExpired} />
+                  </Pressable>
+                )}
               </View>
             </View>
 
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Product Name *</Text>
+            {/* Barcode + Inline Lookup */}
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Barcode</Text>
+            <View style={styles.barcodeRow}>
+              <TextInput
+                value={barcode}
+                onChangeText={setBarcode}
+                placeholder="EAN / UPC (optional)"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    flex: 1,
+                    marginBottom: 0,
+                    color: colors.text,
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.border,
+                  },
+                ]}
+              />
+              <Pressable
+                onPress={() => handleBarcodeLookup(barcode)}
+                disabled={!barcode.trim() || lookingUp}
+                style={[
+                  styles.lookupBtn,
+                  {
+                    backgroundColor: barcode.trim() ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.lookupBtnText, { color: colors.textOnPrimary }]}>
+                  Look Up
+                </Text>
+              </Pressable>
+            </View>
+
+            <Text style={[styles.label, { color: colors.textSecondary, marginTop: 12 }]}>
+              Product Name *
+            </Text>
             <TextInput
               value={name}
               onChangeText={setName}
@@ -112,38 +337,29 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
               placeholderTextColor={colors.textMuted}
               style={[
                 styles.input,
-                { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                {
+                  color: colors.text,
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.border,
+                },
               ]}
             />
 
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>Brand</Text>
-                <TextInput
-                  value={brand}
-                  onChangeText={setBrand}
-                  placeholder="Optional"
-                  placeholderTextColor={colors.textMuted}
-                  style={[
-                    styles.input,
-                    { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                  ]}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>Barcode</Text>
-                <TextInput
-                  value={barcode}
-                  onChangeText={setBarcode}
-                  placeholder="EAN / UPC"
-                  placeholderTextColor={colors.textMuted}
-                  style={[
-                    styles.input,
-                    { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                  ]}
-                />
-              </View>
-            </View>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Brand</Text>
+            <TextInput
+              value={brand}
+              onChangeText={setBrand}
+              placeholder="Optional"
+              placeholderTextColor={colors.textMuted}
+              style={[
+                styles.input,
+                {
+                  color: colors.text,
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.border,
+                },
+              ]}
+            />
 
             {/* Storage Zone Picker */}
             <Text style={[styles.label, { color: colors.textSecondary }]}>Storage Zone</Text>
@@ -219,13 +435,18 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
             </ScrollView>
 
             <TextInput
+              ref={expiryInputRef}
               value={expiryDate}
               onChangeText={setExpiryDate}
               placeholder="YYYY-MM-DD"
               placeholderTextColor={colors.textMuted}
               style={[
                 styles.input,
-                { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                {
+                  color: colors.text,
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.border,
+                },
               ]}
             />
 
@@ -239,7 +460,11 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
                   keyboardType="numeric"
                   style={[
                     styles.input,
-                    { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                    {
+                      color: colors.text,
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: colors.border,
+                    },
                   ]}
                 />
               </View>
@@ -252,7 +477,11 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
                   placeholderTextColor={colors.textMuted}
                   style={[
                     styles.input,
-                    { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                    {
+                      color: colors.text,
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: colors.border,
+                    },
                   ]}
                 />
               </View>
@@ -268,7 +497,11 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
                   placeholderTextColor={colors.textMuted}
                   style={[
                     styles.input,
-                    { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                    {
+                      color: colors.text,
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: colors.border,
+                    },
                   ]}
                 />
               </View>
@@ -289,6 +522,12 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
           </ScrollView>
         </View>
       </View>
+
+      <BarcodeScannerModal
+        visible={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScanned={(code) => handleBarcodeLookup(code)}
+      />
     </Modal>
   );
 }
@@ -299,7 +538,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    maxHeight: '88%',
+    maxHeight: '90%',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1,
@@ -327,20 +566,93 @@ const styles = StyleSheet.create({
   scanBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     padding: 12,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    marginBottom: 14,
+    marginBottom: 12,
+  },
+  scanIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scanTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
   },
   scanSub: {
     fontSize: 11,
     marginTop: 2,
     lineHeight: 15,
+  },
+  statusBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  statusText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  photoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
+  },
+  thumbnail: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+  },
+  thumbnailPlaceholder: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoActions: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  photoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  photoBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  barcodeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  lookupBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 13,
+  },
+  lookupBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   label: {
     fontSize: 12,

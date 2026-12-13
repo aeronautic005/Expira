@@ -31,7 +31,19 @@
       "bundler": "metro"
     },
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Expira to scan product barcodes and capture item photos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Expira to attach photos to your inventory items."
+        }
+      ]
     ]
   }
 }

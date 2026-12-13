@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -27,7 +28,7 @@ const FILTERS = [
  * Serves both as a Location Detail View (when `location` is provided)
  * and as the global Expiring Soon / All Items view (when `location` is null).
  */
-export function LocationDetailScreen({ location = null, onBack }) {
+export function LocationDetailScreen({ location = null, onBack, onSelectItem }) {
   const { colors } = useTheme();
   const { items, adjustQuantity, resolveItem } = useInventory();
   const { settings } = useSettings();
@@ -153,14 +154,35 @@ export function LocationDetailScreen({ location = null, onBack }) {
           </View>
         ) : (
           filteredItems.map((item) => (
-            <View
+            <Pressable
               key={item.id}
-              style={[
+              onPress={() => onSelectItem && onSelectItem(item)}
+              style={({ pressed }) => [
                 styles.itemCard,
                 { backgroundColor: colors.surface, borderColor: colors.border },
+                pressed && { opacity: 0.92 },
               ]}
             >
               <View style={styles.cardTop}>
+                {item.product?.image_path ? (
+                  <Image
+                    source={{ uri: item.product.image_path }}
+                    style={styles.thumb}
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.thumbPlaceholder,
+                      { backgroundColor: colors.surfaceAccent },
+                    ]}
+                  >
+                    <Ionicons
+                      name={item.location?.icon_name || 'cube-outline'}
+                      size={18}
+                      color={colors.primary}
+                    />
+                  </View>
+                )}
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.itemName, { color: colors.text }]}>
                     {item.product?.name}
@@ -212,7 +234,7 @@ export function LocationDetailScreen({ location = null, onBack }) {
                   </Pressable>
                 </View>
               </View>
-            </View>
+            </Pressable>
           ))
         )}
       </ScrollView>
@@ -304,9 +326,21 @@ const styles = StyleSheet.create({
   },
   cardTop: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 10,
     marginBottom: 12,
+  },
+  thumb: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+  },
+  thumbPlaceholder: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   itemName: {
     fontSize: 16,

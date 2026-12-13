@@ -17,7 +17,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { AddLocationModal } from '../components/AddLocationModal';
 import { EXPIRY_STATUS, formatDisplayDate, formatRelativeExpiry } from '../utils/expiry';
 
-export function DashboardScreen({ onOpenLocation, onOpenExpiring }) {
+export function DashboardScreen({ onOpenLocation, onOpenExpiring, onSelectItem }) {
   const { colors, isDark, setPreference } = useTheme();
   const { user } = useAuth();
   const { locations, items, summary, syncState, addLocation } = useInventory();
@@ -218,7 +218,7 @@ export function DashboardScreen({ onOpenLocation, onOpenExpiring }) {
               searchResults.map((item) => (
                 <Pressable
                   key={item.id}
-                  onPress={() => onOpenLocation(item.location)}
+                  onPress={() => (onSelectItem ? onSelectItem(item) : onOpenLocation(item.location))}
                   style={[
                     styles.searchResultCard,
                     { backgroundColor: colors.surface, borderColor: colors.border },

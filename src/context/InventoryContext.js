@@ -2,9 +2,11 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   createLocation,
   createProductAndItem,
+  deleteInventoryItem,
   initDatabase,
   loadAllData,
   resolveAndRemoveItem,
+  updateInventoryItemAndProduct,
   updateInventoryItemQuantity,
 } from '../services/database';
 import { syncWithCloud } from '../services/sync';
@@ -140,6 +142,18 @@ export function InventoryProvider({ children }) {
     triggerSync();
   };
 
+  const updateItem = async (payload) => {
+    await updateInventoryItemAndProduct(payload);
+    await refresh();
+    triggerSync();
+  };
+
+  const deleteItem = async (itemId) => {
+    await deleteInventoryItem(itemId);
+    await refresh();
+    triggerSync();
+  };
+
   const value = useMemo(
     () => ({
       ready,
@@ -155,6 +169,8 @@ export function InventoryProvider({ children }) {
       addItem,
       adjustQuantity,
       resolveItem,
+      updateItem,
+      deleteItem,
     }),
     [ready, locations, products, enrichedItems, logs, summary, syncState, refresh, triggerSync]
   );
