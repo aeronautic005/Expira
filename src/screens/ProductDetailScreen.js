@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { typeScale } from '../theme/typography';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { BrandHeader } from '../components/BrandHeader';
@@ -104,7 +105,14 @@ export function ProductDetailScreen({ item, onBack }) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.topStatusRow}>
-          <Text style={[styles.title, { color: colors.text }]}>PRODUCT DETAILS</Text>
+          <View>
+            <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 3 }]}>
+              Inventory Batch
+            </Text>
+            <Text style={[typeScale.screenTitle, { color: colors.text }]}>
+              Product Details
+            </Text>
+          </View>
           <StatusBadge
             status={liveStatus}
             label={formatRelativeExpiry(expiryDate)}

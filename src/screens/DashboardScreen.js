@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Image,
   ImageBackground,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { typeScale } from '../theme/typography';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
@@ -25,12 +25,6 @@ import {
   HERO_PANTRY_IMAGE,
 } from '../assets/media';
 import { EXPIRY_STATUS, formatDisplayDate, formatRelativeExpiry } from '../utils/expiry';
-
-const SERIF = Platform.select({
-  ios: 'Georgia',
-  android: 'serif',
-  default: 'Georgia, Times New Roman, serif',
-});
 
 function getTimeGreeting() {
   const hour = new Date().getHours();
@@ -47,7 +41,7 @@ export function DashboardScreen({
 }) {
   const { colors, isDark } = useTheme();
   const { user } = useAuth();
-  const { locations, items, summary, addLocation } = useInventory();
+  const { locations, items, logs, summary, addLocation } = useInventory();
   const { settings } = useSettings();
 
   const [query, setQuery] = useState('');
@@ -79,10 +73,31 @@ export function DashboardScreen({
     });
   }, [query, items]);
 
-  const alertHeadline =
-    summary.expired > 0 || summary.expiringSoon > 0
-      ? `${summary.expired} EXPIRED · ${summary.expiringSoon} EXPIRING SOON`
-      : `${summary.total} FRESH ITEMS IN STOCK`;
+  // Live insight copy for the bottom editorial banner
+  const insightMeta = useMemo(() => {
+    const consumed = logs
+      .filter((l) => l.action === 'CONSUMED')
+      .reduce((acc, l) => acc + (Number(l.quantity) || 1), 0);
+    const total = logs.reduce((acc, l) => acc + (Number(l.quantity) || 1), 0);
+    if (total > 0) {
+      const pct = Math.round((consumed / total) * 100);
+      return `${pct}% saved · View reports & exports`;
+    }
+    return `${summary.total} active batches · View reports`;
+  }, [logs, summary.total]);
+
+  const attentionCount = summary.expired + summary.expiringSoon;
+  const heroHeadline =
+    attentionCount === 0
+      ? 'All shelves\nare fresh'
+      : attentionCount === 1
+      ? '1 item needs\nattention'
+      : `${attentionCount} items need\nattention`;
+
+  const heroSub =
+    attentionCount === 0
+      ? `${summary.valid} fresh items organized`
+      : `${summary.expired} expired · ${summary.expiringSoon} soon · ${summary.valid} fresh`;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -92,17 +107,17 @@ export function DashboardScreen({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Editorial Personal Greeting */}
+        {/* 1. Calm Editorial Greeting */}
         <View style={styles.greetingBlock}>
-          <Text style={[styles.greetingTitle, { color: colors.text, fontFamily: SERIF }]}>
+          <Text style={[typeScale.screenTitle, { color: colors.text }]}>
             {getTimeGreeting()}, {user?.name || 'My Pantry'}.
           </Text>
-          <Text style={[styles.greetingSub, { color: colors.textSecondary }]}>
-            Keep your shelves fresh and mindful today.
+          <Text style={[typeScale.body, { color: colors.textSecondary, marginTop: 3 }]}>
+            Here is what's fresh in your kitchen today.
           </Text>
         </View>
 
-        {/* MOYA-Style Photographic Hero Banner Card */}
+        {/* 2. Primary Focal Point — Photographic Hero Freshness Card */}
         <Pressable
           onPress={onOpenExpiring}
           style={({ pressed }) => [
@@ -117,100 +132,109 @@ export function DashboardScreen({
             imageStyle={styles.heroImg}
             resizeMode="cover"
           >
-            {/* Soft scrim on left side so editorial typography is always crisp */}
             <View
               style={[
                 styles.heroOverlay,
                 {
                   backgroundColor: isDark
-                    ? 'rgba(22, 25, 19, 0.72)'
-                    : 'rgba(219, 206, 188, 0.80)',
+                    ? 'rgba(22, 25, 19, 0.78)'
+                    : 'rgba(219, 206, 188, 0.84)',
                 },
               ]}
             >
-              <Text style={[styles.heroTitle, { color: colors.text, fontFamily: SERIF }]}>
-                PANTRY{'\n'}FRESHNESS
+              <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 6 }]}>
+                FRESHNESS CHECK
               </Text>
-              <Text style={[styles.heroMeta, { color: colors.textSecondary }]}>
-                {alertHeadline}
+              <Text style={[typeScale.heroTitle, { color: colors.text }]}>
+                {heroHeadline}
+              </Text>
+              <Text
+                style={[
+                  typeScale.meta,
+                  { color: colors.textSecondary, marginTop: 5, marginBottom: 14 },
+                ]}
+              >
+                {heroSub}
               </Text>
 
               <View style={[styles.heroPillBtn, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.heroPillText, { color: colors.textOnPrimary }]}>
-                  REVIEW NOW
+                <Text style={[typeScale.pillLabel, { color: colors.textOnPrimary }]}>
+                  Review Now
                 </Text>
               </View>
             </View>
           </ImageBackground>
         </Pressable>
 
-        {/* Circular Photographic Storage Zones Row ("EXPLORE STORAGE ZONES") */}
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionHeading, { color: colors.text }]}>
-            EXPLORE STORAGE ZONES
-          </Text>
-          <Pressable onPress={() => setShowAddZone(true)}>
-            <Text style={[styles.sectionAction, { color: colors.textSecondary }]}>
-              + ADD ZONE
+        {/* 3. Circular Photographic Storage Zones */}
+        <View style={styles.sectionBlock}>
+          <View style={styles.sectionHeader}>
+            <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+              Storage Zones
             </Text>
-          </Pressable>
-        </View>
+            <Pressable onPress={() => setShowAddZone(true)}>
+              <Text style={[styles.sectionAction, { color: colors.primary }]}>
+                + Add Zone
+              </Text>
+            </Pressable>
+          </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.zonesScroll}
-        >
-          {locations.map((loc) => {
-            const stat = locationStats[loc.id] || { total: 0, expired: 0, soon: 0 };
-            return (
-              <Pressable
-                key={loc.id}
-                onPress={() => onOpenLocation(loc)}
-                style={({ pressed }) => [
-                  styles.zoneCircleItem,
-                  pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.circleFrame,
-                    { borderColor: colors.border, backgroundColor: colors.surface },
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.zonesScroll}
+          >
+            {locations.map((loc) => {
+              const stat = locationStats[loc.id] || { total: 0, expired: 0, soon: 0 };
+              return (
+                <Pressable
+                  key={loc.id}
+                  onPress={() => onOpenLocation(loc)}
+                  style={({ pressed }) => [
+                    styles.zoneCircleItem,
+                    pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
                   ]}
                 >
-                  <Image
-                    source={getZoneImageSource(loc)}
-                    style={styles.circlePhoto}
-                    resizeMode="cover"
-                  />
-                  {(stat.expired > 0 || stat.soon > 0) && (
-                    <View
-                      style={[
-                        styles.zoneStatusDot,
-                        {
-                          backgroundColor:
-                            stat.expired > 0 ? colors.statusExpired : colors.statusSoon,
-                          borderColor: colors.background,
-                        },
-                      ]}
+                  <View
+                    style={[
+                      styles.circleFrame,
+                      { borderColor: colors.border, backgroundColor: colors.surface },
+                    ]}
+                  >
+                    <Image
+                      source={getZoneImageSource(loc)}
+                      style={styles.circlePhoto}
+                      resizeMode="cover"
                     />
-                  )}
-                </View>
-                <Text
-                  style={[styles.zoneLabel, { color: colors.text }]}
-                  numberOfLines={1}
-                >
-                  {loc.name.toUpperCase()}
-                </Text>
-                <Text style={[styles.zoneCount, { color: colors.textMuted }]}>
-                  {stat.total} {stat.total === 1 ? 'item' : 'items'}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+                    {(stat.expired > 0 || stat.soon > 0) && (
+                      <View
+                        style={[
+                          styles.zoneStatusDot,
+                          {
+                            backgroundColor:
+                              stat.expired > 0 ? colors.statusExpired : colors.statusSoon,
+                            borderColor: colors.background,
+                          },
+                        ]}
+                      />
+                    )}
+                  </View>
+                  <Text
+                    style={[typeScale.zoneTitle, styles.zoneLabel, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {loc.name}
+                  </Text>
+                  <Text style={[styles.zoneCount, { color: colors.textMuted }]}>
+                    {stat.total} {stat.total === 1 ? 'item' : 'items'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
 
-        {/* Minimalist Global Search Bar */}
+        {/* 4. Quick Global Search */}
         <View
           style={[
             styles.searchBar,
@@ -221,7 +245,7 @@ export function DashboardScreen({
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search across all storage zones..."
+            placeholder="Search all shelves..."
             placeholderTextColor={colors.textMuted}
             style={[styles.searchInput, { color: colors.text }]}
           />
@@ -232,11 +256,11 @@ export function DashboardScreen({
           )}
         </View>
 
-        {/* Search Results OR Editorial Insight Card + Quick Snapshot */}
+        {/* 5. Search Results OR Editorial Insight Card */}
         {query.trim().length > 0 ? (
           <View style={styles.resultsBlock}>
-            <Text style={[styles.sectionHeading, { color: colors.text, marginBottom: 10 }]}>
-              MATCHING ITEMS ({searchResults.length})
+            <Text style={[typeScale.eyebrow, { color: colors.textSecondary, marginBottom: 10 }]}>
+              Matching Items ({searchResults.length})
             </Text>
             {searchResults.length === 0 ? (
               <View
@@ -245,10 +269,10 @@ export function DashboardScreen({
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
               >
-                <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                  Nothing found for "{query.trim()}"
+                <Text style={[typeScale.itemTitle, { color: colors.text }]}>
+                  No match for "{query.trim()}"
                 </Text>
-                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 4 }]}>
                   Tap + in the bottom bar to add it to your pantry.
                 </Text>
               </View>
@@ -270,10 +294,10 @@ export function DashboardScreen({
                     resizeMode="cover"
                   />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.resultName, { color: colors.text }]}>
+                    <Text style={[typeScale.itemTitle, { color: colors.text }]} numberOfLines={1}>
                       {item.product?.name}
                     </Text>
-                    <Text style={[styles.resultMeta, { color: colors.textSecondary }]}>
+                    <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 2 }]}>
                       {item.location?.name} · {item.quantity} {item.unit} ·{' '}
                       {formatDisplayDate(item.expiry_date, settings.dateFormat)}
                     </Text>
@@ -288,74 +312,27 @@ export function DashboardScreen({
             )}
           </View>
         ) : (
-          <>
-            {/* MOYA-Style Editorial Bottom Banner ("TRACK MINDFULLY. WASTE LESS.") */}
-            <Pressable
-              onPress={onOpenReports}
-              style={({ pressed }) => [
-                styles.editorialCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-                pressed && { opacity: 0.9 },
-              ]}
-            >
-              <View style={styles.editorialIconBox}>
-                <BotanicalWatermark
-                  color={colors.primary}
-                  opacity={0.45}
-                  size={56}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={[
-                    styles.editorialTitle,
-                    { color: colors.text, fontFamily: SERIF },
-                  ]}
-                >
-                  TRACK MINDFULLY.{'\n'}WASTE LESS.
-                </Text>
-                <Text style={[styles.editorialLink, { color: colors.textSecondary }]}>
-                  DISCOVER INSIGHTS &amp; REPORTS
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-            </Pressable>
-
-            {/* Quick Freshness Metrics Strip */}
-            <View
-              style={[
-                styles.kpiStrip,
-                { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.kpiCell}>
-                <Text style={[styles.kpiVal, { color: colors.statusExpired }]}>
-                  {summary.expired}
-                </Text>
-                <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
-                  EXPIRED
-                </Text>
-              </View>
-              <View style={[styles.kpiSep, { backgroundColor: colors.border }]} />
-              <View style={styles.kpiCell}>
-                <Text style={[styles.kpiVal, { color: colors.statusSoon }]}>
-                  {summary.expiringSoon}
-                </Text>
-                <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
-                  SOON
-                </Text>
-              </View>
-              <View style={[styles.kpiSep, { backgroundColor: colors.border }]} />
-              <View style={styles.kpiCell}>
-                <Text style={[styles.kpiVal, { color: colors.statusValid }]}>
-                  {summary.valid}
-                </Text>
-                <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
-                  FRESH
-                </Text>
-              </View>
+          <Pressable
+            onPress={onOpenReports}
+            style={({ pressed }) => [
+              styles.editorialCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+              pressed && { opacity: 0.9 },
+            ]}
+          >
+            <View style={styles.editorialIconBox}>
+              <BotanicalWatermark color={colors.primary} opacity={0.45} size={54} />
             </View>
-          </>
+            <View style={{ flex: 1 }}>
+              <Text style={[typeScale.cardSerif, { color: colors.text }]}>
+                Track mindfully.{'\n'}Waste less.
+              </Text>
+              <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 4 }]}>
+                {insightMeta}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+          </Pressable>
         )}
       </ScrollView>
 
@@ -373,27 +350,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 18,
-    paddingTop: 14,
-    paddingBottom: 92,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 96,
   },
   greetingBlock: {
-    marginBottom: 14,
-  },
-  greetingTitle: {
-    fontSize: 19,
-    fontWeight: '400',
-  },
-  greetingSub: {
-    fontSize: 12,
-    marginTop: 3,
+    marginBottom: 18,
   },
   heroCard: {
-    height: 158,
+    height: 172,
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    marginBottom: 20,
+    marginBottom: 24,
   },
   heroBg: {
     flex: 1,
@@ -403,23 +372,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   heroOverlay: {
-    width: '62%',
+    width: '66%',
     height: '100%',
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 16,
     justifyContent: 'center',
-  },
-  heroTitle: {
-    fontSize: 18,
-    lineHeight: 22,
-    letterSpacing: 1.2,
-  },
-  heroMeta: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    marginTop: 5,
-    marginBottom: 12,
   },
   heroPillBtn: {
     alignSelf: 'flex-start',
@@ -427,10 +384,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 999,
   },
-  heroPillText: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    letterSpacing: 1.2,
+  sectionBlock: {
+    marginBottom: 22,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -438,30 +393,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  sectionHeading: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.3,
-  },
   sectionAction: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textDecorationLine: 'underline',
+    fontSize: 12,
+    fontWeight: '600',
   },
   zonesScroll: {
-    paddingBottom: 6,
+    paddingBottom: 4,
     gap: 14,
-    marginBottom: 16,
   },
   zoneCircleItem: {
-    width: 78,
+    width: 76,
     alignItems: 'center',
   },
   circleFrame: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     borderWidth: 1.2,
     padding: 3,
     position: 'relative',
@@ -470,7 +417,7 @@ const styles = StyleSheet.create({
   circlePhoto: {
     width: '100%',
     height: '100%',
-    borderRadius: 32,
+    borderRadius: 31,
   },
   zoneStatusDot: {
     position: 'absolute',
@@ -482,13 +429,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   zoneLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.8,
     textAlign: 'center',
   },
   zoneCount: {
-    fontSize: 10,
+    fontSize: 11,
     marginTop: 1,
   },
   searchBar: {
@@ -497,13 +441,13 @@ const styles = StyleSheet.create({
     gap: 8,
     borderWidth: 1,
     borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    marginBottom: 20,
   },
   searchInput: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 13.5,
     padding: 0,
   },
   editorialCard: {
@@ -512,51 +456,14 @@ const styles = StyleSheet.create({
     gap: 12,
     borderRadius: 14,
     borderWidth: 1,
-    paddingVertical: 14,
+    paddingVertical: 15,
     paddingHorizontal: 14,
-    marginBottom: 14,
   },
   editorialIconBox: {
-    width: 56,
-    height: 56,
+    width: 54,
+    height: 54,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  editorialTitle: {
-    fontSize: 14,
-    lineHeight: 19,
-    letterSpacing: 0.8,
-  },
-  editorialLink: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    letterSpacing: 1.1,
-    marginTop: 5,
-  },
-  kpiStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 12,
-  },
-  kpiCell: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  kpiVal: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  kpiLabel: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    letterSpacing: 1,
-    marginTop: 2,
-  },
-  kpiSep: {
-    width: 1,
-    height: 26,
   },
   resultsBlock: {
     marginTop: 2,
@@ -564,38 +471,21 @@ const styles = StyleSheet.create({
   resultCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 11,
     borderRadius: 14,
     borderWidth: 1,
-    padding: 10,
+    padding: 11,
     marginBottom: 10,
   },
   resultThumb: {
-    width: 48,
-    height: 48,
+    width: 50,
+    height: 50,
     borderRadius: 10,
-  },
-  resultName: {
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  resultMeta: {
-    fontSize: 11,
-    marginTop: 2,
   },
   emptyCard: {
     padding: 20,
     borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
-  },
-  emptyTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  emptySub: {
-    fontSize: 12,
-    marginTop: 4,
-    textAlign: 'center',
   },
 });

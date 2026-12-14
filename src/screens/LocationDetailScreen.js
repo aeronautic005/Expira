@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Image,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { typeScale } from '../theme/typography';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { BrandHeader } from '../components/BrandHeader';
@@ -20,21 +20,15 @@ import { DepleteModal } from '../components/DepleteModal';
 import { getItemImageSource } from '../assets/media';
 import { EXPIRY_STATUS, formatDisplayDate, formatRelativeExpiry } from '../utils/expiry';
 
-const SERIF = Platform.select({
-  ios: 'Georgia',
-  android: 'serif',
-  default: 'Georgia, Times New Roman, serif',
-});
-
 const FILTERS = [
-  { key: 'ALL', label: 'ALL' },
-  { key: EXPIRY_STATUS.EXPIRED, label: 'EXPIRED' },
-  { key: EXPIRY_STATUS.EXPIRING_SOON, label: 'SOON' },
-  { key: EXPIRY_STATUS.VALID, label: 'FRESH' },
+  { key: 'ALL', label: 'All' },
+  { key: EXPIRY_STATUS.EXPIRED, label: 'Expired' },
+  { key: EXPIRY_STATUS.EXPIRING_SOON, label: 'Soon' },
+  { key: EXPIRY_STATUS.VALID, label: 'Fresh' },
 ];
 
 /**
- * MOYA-inspired Editorial Catalog View for a Storage Zone or the Expiring Watchlist.
+ * MOYA-inspired Editorial Catalog View with clear 3-tier typography hierarchy.
  */
 export function LocationDetailScreen({ location = null, onBack, onSelectItem }) {
   const { colors } = useTheme();
@@ -74,25 +68,28 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Editorial Title + Botanical Watermark (matches MOYA Catalog screen) */}
+        {/* Editorial Serif Screen Anchor */}
         <View style={styles.editorialHeader}>
           <BotanicalWatermark
             color={colors.primary}
             opacity={0.14}
-            size={108}
+            size={104}
             style={styles.headerLeaf}
           />
-          <Text style={[styles.title, { color: colors.text, fontFamily: SERIF }]}>
-            {(location ? location.name : 'Expiring Watchlist').toUpperCase()}
+          <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 4 }]}>
+            {location ? 'Storage Zone' : 'Priority Watchlist'}
           </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          <Text style={[typeScale.screenTitle, { color: colors.text }]}>
+            {location ? location.name : 'Expiring Watchlist'}
+          </Text>
+          <Text style={[typeScale.body, { color: colors.textSecondary, marginTop: 4 }]}>
             {location
               ? 'Sorted by soonest expiry date so nothing goes unnoticed.'
               : 'Items approaching or past their expiry date across all zones.'}
           </Text>
         </View>
 
-        {/* MOYA Pill Filters */}
+        {/* Crisp Filter Pills */}
         <View style={styles.filterRow}>
           {FILTERS.map((f) => {
             const active = filter === f.key;
@@ -110,7 +107,7 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
               >
                 <Text
                   style={[
-                    styles.filterText,
+                    typeScale.pillLabel,
                     { color: active ? colors.textOnPrimary : colors.textSecondary },
                   ]}
                 >
@@ -138,7 +135,7 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
           />
         </View>
 
-        {/* Product Cards with Real Studio Photos + MOYA Checkout Stepper */}
+        {/* 3-Line Scannable Product Cards */}
         {filteredItems.length === 0 ? (
           <View
             style={[
@@ -147,10 +144,15 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
             ]}
           >
             <BotanicalWatermark color={colors.primary} opacity={0.3} size={64} />
-            <Text style={[styles.emptyTitle, { color: colors.text, fontFamily: SERIF }]}>
+            <Text style={[typeScale.cardSerif, { color: colors.text, marginTop: 8 }]}>
               Shelf is calm &amp; clear.
             </Text>
-            <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                typeScale.meta,
+                { color: colors.textSecondary, textAlign: 'center', marginTop: 4 },
+              ]}
+            >
               Tap + in the bottom bar to add items to{' '}
               {location ? location.name : 'your pantry'}.
             </Text>
@@ -173,16 +175,22 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
               />
 
               <View style={styles.cardBody}>
-                <View style={styles.cardTopRow}>
-                  <Text
-                    style={[styles.itemName, { color: colors.text }]}
-                    numberOfLines={1}
-                  >
-                    {(item.product?.name || 'Item').toUpperCase()}
-                  </Text>
-                </View>
+                {/* Line 1: Crisp Title Case Product Name */}
+                <Text
+                  style={[typeScale.itemTitle, { color: colors.text }]}
+                  numberOfLines={1}
+                >
+                  {item.product?.name || 'Unnamed Item'}
+                </Text>
 
-                <Text style={[styles.itemBrand, { color: colors.textSecondary }]} numberOfLines={1}>
+                {/* Line 2: Quiet Brand / Zone / Date */}
+                <Text
+                  style={[
+                    typeScale.meta,
+                    { color: colors.textSecondary, marginTop: 2, marginBottom: 9 },
+                  ]}
+                  numberOfLines={1}
+                >
                   {[
                     item.product?.brand,
                     !location && item.location?.name,
@@ -192,6 +200,7 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
                     .join(' · ')}
                 </Text>
 
+                {/* Line 3: Urgent Status Badge + Inline Quantity Stepper */}
                 <View style={styles.cardBottomRow}>
                   <StatusBadge
                     status={item.status}
@@ -199,7 +208,6 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
                     compact
                   />
 
-                  {/* MOYA Checkout-Style Inline Stepper */}
                   <View
                     style={[
                       styles.stepper,
@@ -251,58 +259,44 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 18,
-    paddingTop: 14,
-    paddingBottom: 92,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 96,
   },
   editorialHeader: {
-    marginBottom: 14,
+    marginBottom: 18,
     position: 'relative',
-    paddingRight: 52,
+    paddingRight: 48,
   },
   headerLeaf: {
     position: 'absolute',
     right: -12,
-    top: -16,
-  },
-  title: {
-    fontSize: 18,
-    letterSpacing: 1.8,
-  },
-  subtitle: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 5,
+    top: -12,
   },
   filterRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
-  },
-  filterText: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 11,
     paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 14,
+    paddingVertical: 10,
+    marginBottom: 18,
   },
   searchInput: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 13.5,
     padding: 0,
   },
   itemCard: {
@@ -311,32 +305,16 @@ const styles = StyleSheet.create({
     gap: 12,
     borderRadius: 14,
     borderWidth: 1,
-    padding: 10,
-    marginBottom: 11,
+    padding: 11,
+    marginBottom: 12,
   },
   productPhoto: {
-    width: 68,
-    height: 68,
+    width: 70,
+    height: 70,
     borderRadius: 11,
   },
   cardBody: {
     flex: 1,
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  itemName: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    letterSpacing: 0.7,
-    flex: 1,
-  },
-  itemBrand: {
-    fontSize: 11,
-    marginTop: 3,
-    marginBottom: 8,
   },
   cardBottomRow: {
     flexDirection: 'row',
@@ -347,18 +325,18 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 6,
+    borderRadius: 7,
     borderWidth: 1,
     paddingHorizontal: 2,
   },
   stepBtn: {
-    width: 24,
-    height: 24,
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   qtyText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     paddingHorizontal: 6,
   },
@@ -368,15 +346,5 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     marginTop: 8,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    marginTop: 8,
-  },
-  emptyDesc: {
-    fontSize: 12,
-    textAlign: 'center',
-    marginTop: 4,
-    lineHeight: 17,
   },
 });

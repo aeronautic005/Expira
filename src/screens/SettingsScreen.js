@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { typeScale } from '../theme/typography';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import {
@@ -59,9 +60,14 @@ export function SettingsScreen() {
       <BrandHeader />
 
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>PROFILE &amp; SETTINGS</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Appearance, reminders &amp; cloud sync
+        <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 4 }]}>
+          Preferences
+        </Text>
+        <Text style={[typeScale.screenTitle, { color: colors.text }]}>
+          Profile &amp; Settings
+        </Text>
+        <Text style={[typeScale.body, { color: colors.textSecondary, marginTop: 3 }]}>
+          Appearance, smart reminders, and cloud sync.
         </Text>
       </View>
 

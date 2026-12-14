@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { typeScale } from '../theme/typography';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { BrandHeader } from '../components/BrandHeader';
@@ -86,9 +87,14 @@ export function ReportsScreen() {
       <BrandHeader />
 
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>REPORTS &amp; IMPACT</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Consumption ratio, trends &amp; exports
+        <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 4 }]}>
+          Insights &amp; Exports
+        </Text>
+        <Text style={[typeScale.screenTitle, { color: colors.text }]}>
+          Reports &amp; Impact
+        </Text>
+        <Text style={[typeScale.body, { color: colors.textSecondary, marginTop: 3 }]}>
+          Track your savings ratio, monthly trends, and upcoming expirations.
         </Text>
       </View>
 
@@ -142,10 +148,10 @@ export function ReportsScreen() {
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
+          <Text style={[typeScale.cardSerif, { color: colors.text }]}>
             Consumed vs. Discarded
           </Text>
-          <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
+          <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 2, marginBottom: 14 }]}>
             {stats.totalLogged > 0
               ? `${stats.totalLogged} total units resolved`
               : 'Resolve items to populate your savings ratio'}
@@ -202,10 +208,10 @@ export function ReportsScreen() {
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
+          <Text style={[typeScale.cardSerif, { color: colors.text }]}>
             6-Month Activity Trend
           </Text>
-          <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
+          <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 2, marginBottom: 12 }]}>
             Sage = Consumed · Terracotta = Discarded
           </Text>
           <MonthlyTrendChart logs={logs} />
@@ -213,7 +219,7 @@ export function ReportsScreen() {
 
         {/* Upcoming Expirations (Next 7 / 30 Days Filter) */}
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
             Upcoming Expirations ({upcomingItems.length})
           </Text>
           <View style={styles.windowToggle}>
@@ -284,7 +290,7 @@ export function ReportsScreen() {
         )}
 
         {/* Recent Consumption & Waste Activity Log */}
-        <Text style={[styles.sectionTitle, { color: colors.text, marginTop: 12, marginBottom: 10 }]}>
+        <Text style={[typeScale.eyebrow, { color: colors.textSecondary, marginTop: 18, marginBottom: 10 }]}>
           Recent Activity ({logs.length})
         </Text>
         {logs.length === 0 ? (
