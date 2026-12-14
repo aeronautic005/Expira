@@ -95,7 +95,7 @@ export function ImpactGauge({
               strokeWidth={strokeWidth}
               strokeDasharray={`${wastedLen} ${semiCircumference * 2}`}
               strokeDashoffset={-savedLen}
-              strokeLinecap="butt"
+              strokeLinecap={savedLen === 0 ? 'round' : 'butt'}
               fill="none"
             />
           )}

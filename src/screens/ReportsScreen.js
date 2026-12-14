@@ -144,18 +144,28 @@ export function ReportsScreen({ onSelectItem }) {
           </Text>
         </View>
 
-        {/* 1. Creative Forest-Olive Editorial Impact Centerpiece */}
+        {/* 1. Warm Parchment Editorial Impact Card (lifted off the sand canvas) */}
         <View
           style={[
             styles.impactHero,
-            { backgroundColor: isDark ? '#232A1E' : '#3B4431' },
+            {
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.border,
+            },
           ]}
         >
           <View style={styles.impactHeaderRow}>
-            <Text style={styles.impactEyebrow}>EFFICIENCY SCORE</Text>
-            <View style={styles.impactPill}>
-              <Text style={styles.impactPillText}>
-                {stats.totalLogged} {stats.totalLogged === 1 ? 'LOGGED' : 'LOGGED'}
+            <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+              Efficiency Score
+            </Text>
+            <View
+              style={[
+                styles.impactPill,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.impactPillText, { color: colors.textSecondary }]}>
+                {stats.totalLogged} LOGGED
               </Text>
             </View>
           </View>
@@ -163,40 +173,56 @@ export function ReportsScreen({ onSelectItem }) {
           <ImpactGauge
             consumed={stats.consumedCount}
             discarded={stats.discardedCount}
+            trackColor={isDark ? 'rgba(242, 236, 225, 0.14)' : '#D7CAB7'}
+            savedColor={colors.statusValid}
+            wastedColor={colors.statusExpired}
+            inkColor={colors.text}
+            subInkColor={colors.textSecondary}
           />
 
-          {/* 3-Column Frosted Cream Metric Strip */}
-          <View style={styles.impactMetrics}>
+          {/* Inset Warm Stone 3-Column Metric Tray */}
+          <View
+            style={[
+              styles.impactMetrics,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.impactMetricCol}>
-              <Text style={styles.impactMetricLabel}>SAVED</Text>
-              <Text style={[styles.impactMetricVal, { color: '#B7CE9E' }]}>
+              <Text style={[styles.impactMetricLabel, { color: colors.textSecondary }]}>
+                SAVED
+              </Text>
+              <Text style={[styles.impactMetricVal, { color: colors.statusValid }]}>
                 {formatMoney(stats.savedValue)}
               </Text>
-              <Text style={styles.impactMetricSub}>
+              <Text style={[styles.impactMetricSub, { color: colors.textMuted }]}>
                 {stats.consumedCount} used
               </Text>
             </View>
 
-            <View style={styles.impactMetricSep} />
+            <View style={[styles.impactMetricSep, { backgroundColor: colors.borderStrong }]} />
 
             <View style={styles.impactMetricCol}>
-              <Text style={styles.impactMetricLabel}>WASTED</Text>
-              <Text style={[styles.impactMetricVal, { color: '#E89587' }]}>
+              <Text style={[styles.impactMetricLabel, { color: colors.textSecondary }]}>
+                WASTED
+              </Text>
+              <Text style={[styles.impactMetricVal, { color: colors.statusExpired }]}>
                 {formatMoney(stats.wastedValue)}
               </Text>
-              <Text style={styles.impactMetricSub}>
+              <Text style={[styles.impactMetricSub, { color: colors.textMuted }]}>
                 {stats.discardedCount} discarded
               </Text>
             </View>
 
-            <View style={styles.impactMetricSep} />
+            <View style={[styles.impactMetricSep, { backgroundColor: colors.borderStrong }]} />
 
             <View style={styles.impactMetricCol}>
-              <Text style={styles.impactMetricLabel}>ACTIVE</Text>
-              <Text style={[styles.impactMetricVal, { color: '#EFE9DF' }]}>
+              <Text style={[styles.impactMetricLabel, { color: colors.textSecondary }]}>
+                ACTIVE
+              </Text>
+              <Text style={[styles.impactMetricVal, { color: colors.text }]}>
                 {summary.total}
               </Text>
-              <Text style={styles.impactMetricSub}>
+              <Text style={[styles.impactMetricSub, { color: colors.textMuted }]}>
                 {summary.total === 1 ? 'batch' : 'batches'}
               </Text>
             </View>
@@ -634,10 +660,11 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   impactHero: {
-    borderRadius: 20,
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 15,
+    paddingBottom: 15,
     marginBottom: 18,
     overflow: 'hidden',
   },
@@ -645,33 +672,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  impactEyebrow: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    letterSpacing: 1.8,
-    color: 'rgba(239, 233, 223, 0.72)',
+    marginBottom: 6,
   },
   impactPill: {
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(239, 233, 223, 0.12)',
+    borderWidth: 1,
   },
   impactPillText: {
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 1.1,
-    color: '#EFE9DF',
   },
   impactMetrics: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(239, 233, 223, 0.16)',
+    marginTop: 14,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
   },
   impactMetricCol: {
     flex: 1,
@@ -681,7 +701,6 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 1.3,
-    color: 'rgba(239, 233, 223, 0.62)',
     marginBottom: 3,
   },
   impactMetricVal: {
@@ -690,13 +709,12 @@ const styles = StyleSheet.create({
   },
   impactMetricSub: {
     fontSize: 10.5,
-    color: 'rgba(239, 233, 223, 0.58)',
     marginTop: 2,
   },
   impactMetricSep: {
     width: 1,
-    height: 30,
-    backgroundColor: 'rgba(239, 233, 223, 0.16)',
+    height: 28,
+    opacity: 0.65,
   },
   dot: {
     width: 7,
