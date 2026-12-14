@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Image,
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -118,53 +117,45 @@ export function DashboardScreen({
           </Text>
         </View>
 
-        {/* 2. Primary Focal Point — Photographic Hero Freshness Card */}
+        {/* 2. Primary Focal Point — Editorial Split Hero Freshness Card */}
         <Pressable
           onPress={onOpenExpiring}
           style={({ pressed }) => [
             styles.heroCard,
-            { borderColor: colors.border },
+            { backgroundColor: colors.surface, borderColor: colors.border },
             pressed && { opacity: 0.95 },
           ]}
         >
-          <ImageBackground
-            source={HERO_PANTRY_IMAGE}
-            style={styles.heroBg}
-            imageStyle={styles.heroImg}
-            resizeMode="cover"
-          >
-            <View
+          <View style={styles.heroLeft}>
+            <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 6 }]}>
+              FRESHNESS CHECK
+            </Text>
+            <Text style={[typeScale.heroTitle, { color: colors.text }]}>
+              {heroHeadline}
+            </Text>
+            <Text
               style={[
-                styles.heroOverlay,
-                {
-                  backgroundColor: isDark
-                    ? 'rgba(22, 25, 19, 0.78)'
-                    : 'rgba(219, 206, 188, 0.84)',
-                },
+                typeScale.meta,
+                { color: colors.textSecondary, marginTop: 5, marginBottom: 14 },
               ]}
             >
-              <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 6 }]}>
-                FRESHNESS CHECK
-              </Text>
-              <Text style={[typeScale.heroTitle, { color: colors.text }]}>
-                {heroHeadline}
-              </Text>
-              <Text
-                style={[
-                  typeScale.meta,
-                  { color: colors.textSecondary, marginTop: 5, marginBottom: 14 },
-                ]}
-              >
-                {heroSub}
-              </Text>
+              {heroSub}
+            </Text>
 
-              <View style={[styles.heroPillBtn, { backgroundColor: colors.primary }]}>
-                <Text style={[typeScale.pillLabel, { color: colors.textOnPrimary }]}>
-                  Review Now
-                </Text>
-              </View>
+            <View style={[styles.heroPillBtn, { backgroundColor: colors.primary }]}>
+              <Text style={[typeScale.pillLabel, { color: colors.textOnPrimary }]}>
+                Review Now
+              </Text>
             </View>
-          </ImageBackground>
+          </View>
+
+          <View style={styles.heroRight}>
+            <Image
+              source={HERO_PANTRY_IMAGE}
+              style={styles.heroPhoto}
+              resizeMode="cover"
+            />
+          </View>
         </Pressable>
 
         {/* 3. Circular Photographic Storage Zones */}
@@ -468,25 +459,32 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   heroCard: {
-    height: 172,
+    height: 176,
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
+    flexDirection: 'row',
     marginBottom: 24,
   },
-  heroBg: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  heroImg: {
-    borderRadius: 16,
-  },
-  heroOverlay: {
-    width: '66%',
-    height: '100%',
-    paddingHorizontal: 18,
+  heroLeft: {
+    flex: 1.15,
+    paddingLeft: 18,
+    paddingRight: 10,
     paddingVertical: 16,
     justifyContent: 'center',
+    zIndex: 2,
+  },
+  heroRight: {
+    flex: 0.95,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  heroPhoto: {
+    width: 315,
+    height: 184,
+    position: 'absolute',
+    right: -6,
+    bottom: -4,
   },
   heroPillBtn: {
     alignSelf: 'flex-start',
