@@ -18,12 +18,19 @@ import { BrandHeader } from '../components/BrandHeader';
 import { BotanicalWatermark } from '../components/BotanicalWatermark';
 import { StatusBadge } from '../components/StatusBadge';
 import { AddLocationModal } from '../components/AddLocationModal';
+import { DepleteModal } from '../components/DepleteModal';
 import {
   getItemImageSource,
   getZoneImageSource,
   HERO_PANTRY_IMAGE,
 } from '../assets/media';
-import { EXPIRY_STATUS, formatDisplayDate, formatRelativeExpiry } from '../utils/expiry';
+import {
+  EXPIRY_STATUS,
+  addDaysToDate,
+  formatDisplayDate,
+  formatRelativeExpiry,
+  parseLocalDate,
+} from '../utils/expiry';
 
 function getTimeGreeting() {
   const hour = new Date().getHours();
@@ -40,12 +47,49 @@ export function DashboardScreen({
 }) {
   const { colors, isDark } = useTheme();
   const { user } = useAuth();
-  const { locations, items, logs, summary, addLocation } = useInventory();
+  const { locations, items, logs, summary, addLocation, resolveItem } = useInventory();
   const { settings } = useSettings();
 
   const [query, setQuery] = useState('');
   const [showAddZone, setShowAddZone] = useState(false);
   const [showAllZones, setShowAllZones] = useState(false);
+  const [selectedDay, setSelectedDay] = useState(null);
+  const [depletingItem, setDepletingItem] = useState(null);
+
+  // Build next 7 calendar days for the interactive Expiry Calendar Strip
+  const weekDays = useMemo(() => {
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const itemsByDate = {};
+    for (const item of items) {
+      const key = String(item.expiry_date || '').split('T')[0];
+      if (!key) continue;
+      if (!itemsByDate[key]) itemsByDate[key] = [];
+      itemsByDate[key].push(item);
+    }
+
+    return Array.from({ length: 7 }, (_, idx) => {
+      const dateStr = addDaysToDate(idx);
+      const d = parseLocalDate(dateStr);
+      const dayItems = itemsByDate[dateStr] || [];
+      return {
+        dateStr,
+        dayShort: idx === 0 ? 'Today' : dayNames[d.getDay()],
+        dayNum: d.getDate(),
+        items: dayItems,
+        isToday: idx === 0,
+      };
+    });
+  }, [items]);
+
+  const selectedDayObj = useMemo(
+    () => weekDays.find((d) => d.dateStr === selectedDay) || null,
+    [weekDays, selectedDay]
+  );
+
+  // Top 4 soonest-expiring items across all zones for the "Use Soon" Priority Shelf
+  const priorityItems = useMemo(() => {
+    return items.slice(0, 4);
+  }, [items]);
 
   const locationStats = useMemo(() => {
     const map = {};
@@ -395,7 +439,139 @@ export function DashboardScreen({
           )}
         </View>
 
-        {/* 4. Quick Global Search */}
+        {/* 4. Interactive 7-Day Expiry Calendar Strip */}
+        <View style={styles.sectionBlock}>
+          <View style={styles.sectionHeader}>
+            <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+              This Week
+            </Text>
+            {selectedDay && (
+              <Pressable onPress={() => setSelectedDay(null)}>
+                <Text style={[styles.sectionAction, { color: colors.primary }]}>
+                  Clear
+                </Text>
+              </Pressable>
+            )}
+          </View>
+
+          <View
+            style={[
+              styles.weekStrip,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            {weekDays.map((day) => {
+              const isSelected = selectedDay === day.dateStr;
+              const hasItems = day.items.length > 0;
+              return (
+                <Pressable
+                  key={day.dateStr}
+                  onPress={() =>
+                    setSelectedDay((prev) =>
+                      prev === day.dateStr ? null : day.dateStr
+                    )
+                  }
+                  style={[
+                    styles.dayCell,
+                    isSelected && { backgroundColor: colors.primary },
+                    !isSelected &&
+                      day.isToday && {
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: colors.borderStrong,
+                        borderWidth: 1,
+                      },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.dayShort,
+                      {
+                        color: isSelected
+                          ? colors.textOnPrimary
+                          : colors.textSecondary,
+                      },
+                    ]}
+                  >
+                    {day.dayShort}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.dayNum,
+                      { color: isSelected ? colors.textOnPrimary : colors.text },
+                    ]}
+                  >
+                    {day.dayNum}
+                  </Text>
+                  <View
+                    style={[
+                      styles.dayDot,
+                      {
+                        backgroundColor: hasItems
+                          ? isSelected
+                            ? colors.textOnPrimary
+                            : day.isToday
+                            ? colors.statusExpired
+                            : colors.statusSoon
+                          : 'transparent',
+                      },
+                    ]}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {selectedDayObj && (
+            <View
+              style={[
+                styles.dayPeekCard,
+                { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 6 }]}>
+                {formatDisplayDate(selectedDayObj.dateStr, settings.dateFormat)}
+              </Text>
+              {selectedDayObj.items.length === 0 ? (
+                <Text style={[typeScale.meta, { color: colors.textSecondary }]}>
+                  Nothing expiring on this day — all clear!
+                </Text>
+              ) : (
+                selectedDayObj.items.map((item) => (
+                  <Pressable
+                    key={item.id}
+                    onPress={() =>
+                      onSelectItem ? onSelectItem(item) : onOpenLocation(item.location)
+                    }
+                    style={styles.dayPeekRow}
+                  >
+                    <Image
+                      source={getItemImageSource(item)}
+                      style={styles.dayPeekThumb}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[typeScale.zoneTitle, { color: colors.text }]}
+                        numberOfLines={1}
+                      >
+                        {item.product?.name}
+                      </Text>
+                      <Text style={[typeScale.meta, { color: colors.textSecondary }]}>
+                        {item.location?.name} · {item.quantity} {item.unit}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={15}
+                      color={colors.textMuted}
+                    />
+                  </Pressable>
+                ))
+              )}
+            </View>
+          )}
+        </View>
+
+        {/* 5. Quick Global Search */}
         <View
           style={[
             styles.searchBar,
@@ -417,7 +593,7 @@ export function DashboardScreen({
           )}
         </View>
 
-        {/* 5. Search Results OR Editorial Insight Card */}
+        {/* 6. Search Results OR "Use Soon" Priority Shelf + Editorial Insight Card */}
         {query.trim().length > 0 ? (
           <View style={styles.resultsBlock}>
             <Text style={[typeScale.eyebrow, { color: colors.textSecondary, marginBottom: 10 }]}>
@@ -473,27 +649,112 @@ export function DashboardScreen({
             )}
           </View>
         ) : (
-          <Pressable
-            onPress={onOpenReports}
-            style={({ pressed }) => [
-              styles.editorialCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-              pressed && { opacity: 0.9 },
-            ]}
-          >
-            <View style={styles.editorialIconBox}>
-              <BotanicalWatermark color={colors.primary} opacity={0.45} size={54} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[typeScale.cardSerif, { color: colors.text }]}>
-                Track mindfully.{'\n'}Waste less.
-              </Text>
-              <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 4 }]}>
-                {insightMeta}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-          </Pressable>
+          <>
+            {/* "Use Soon" Priority Shelf */}
+            {priorityItems.length > 0 && (
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeader}>
+                  <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+                    Use Soon
+                  </Text>
+                  <Pressable onPress={onOpenExpiring}>
+                    <Text
+                      style={[
+                        styles.sectionAction,
+                        { color: colors.textSecondary, textDecorationLine: 'underline' },
+                      ]}
+                    >
+                      See All
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {priorityItems.map((item) => (
+                  <Pressable
+                    key={item.id}
+                    onPress={() =>
+                      onSelectItem ? onSelectItem(item) : onOpenLocation(item.location)
+                    }
+                    style={({ pressed }) => [
+                      styles.priorityCard,
+                      { backgroundColor: colors.surface, borderColor: colors.border },
+                      pressed && { opacity: 0.92 },
+                    ]}
+                  >
+                    <Image
+                      source={getItemImageSource(item)}
+                      style={styles.priorityThumb}
+                      resizeMode="cover"
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[typeScale.itemTitle, { color: colors.text }]}
+                        numberOfLines={1}
+                      >
+                        {item.product?.name}
+                      </Text>
+                      <Text
+                        style={[
+                          typeScale.meta,
+                          { color: colors.textSecondary, marginTop: 2, marginBottom: 6 },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {item.location?.name} · {item.quantity} {item.unit} ·{' '}
+                        {formatDisplayDate(item.expiry_date, settings.dateFormat)}
+                      </Text>
+                      <StatusBadge
+                        status={item.status}
+                        label={formatRelativeExpiry(item.expiry_date)}
+                        compact
+                      />
+                    </View>
+
+                    <Pressable
+                      onPress={() => setDepletingItem(item)}
+                      style={[
+                        styles.quickResolveBtn,
+                        {
+                          backgroundColor: colors.surfaceElevated,
+                          borderColor: colors.borderStrong,
+                        },
+                      ]}
+                      accessibilityLabel={`Finish ${item.product?.name}`}
+                    >
+                      <Ionicons
+                        name="checkmark"
+                        size={17}
+                        color={colors.primary}
+                      />
+                    </Pressable>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+
+            {/* Editorial Insight Card */}
+            <Pressable
+              onPress={onOpenReports}
+              style={({ pressed }) => [
+                styles.editorialCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                pressed && { opacity: 0.9 },
+              ]}
+            >
+              <View style={styles.editorialIconBox}>
+                <BotanicalWatermark color={colors.primary} opacity={0.45} size={54} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[typeScale.cardSerif, { color: colors.text }]}>
+                  Track mindfully.{'\n'}Waste less.
+                </Text>
+                <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 4 }]}>
+                  {insightMeta}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </Pressable>
+          </>
         )}
       </ScrollView>
 
@@ -501,6 +762,15 @@ export function DashboardScreen({
         visible={showAddZone}
         onClose={() => setShowAddZone(false)}
         onSave={addLocation}
+      />
+
+      <DepleteModal
+        item={depletingItem}
+        onClose={() => setDepletingItem(null)}
+        onConfirm={async (item, action) => {
+          setDepletingItem(null);
+          await resolveItem(item, action);
+        }}
       />
     </View>
   );
@@ -684,5 +954,73 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
+  },
+  weekStrip: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+  },
+  dayCell: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 7,
+    borderRadius: 10,
+    gap: 2,
+  },
+  dayShort: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  dayNum: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  dayDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    marginTop: 2,
+  },
+  dayPeekCard: {
+    marginTop: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+  },
+  dayPeekRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 6,
+  },
+  dayPeekThumb: {
+    width: 38,
+    height: 38,
+    borderRadius: 9,
+  },
+  priorityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 11,
+    marginBottom: 10,
+  },
+  priorityThumb: {
+    width: 58,
+    height: 58,
+    borderRadius: 11,
+  },
+  quickResolveBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
