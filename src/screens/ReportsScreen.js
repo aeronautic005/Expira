@@ -8,7 +8,7 @@ import { useSettings } from '../context/SettingsContext';
 import { BrandHeader } from '../components/BrandHeader';
 import { BotanicalWatermark } from '../components/BotanicalWatermark';
 import { StatusBadge } from '../components/StatusBadge';
-import { DonutChart, MonthlyTrendChart } from '../components/ReportCharts';
+import { ImpactGauge, MonthlyTrendChart } from '../components/ReportCharts';
 import { exportReportCSV, exportReportPDF } from '../services/reportExport';
 import { getItemImageSource } from '../assets/media';
 import {
@@ -18,7 +18,7 @@ import {
 } from '../utils/expiry';
 
 export function ReportsScreen({ onSelectItem }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { locations, items, logs, summary } = useInventory();
   const { settings, formatMoney } = useSettings();
 
@@ -151,56 +151,67 @@ export function ReportsScreen({ onSelectItem }) {
           </Text>
         </View>
 
-        {/* 1. Unified Hero Impact Card: Donut Chart + MOYA Financial Ledger */}
+        {/* 1. Creative Forest-Olive Editorial Impact Centerpiece */}
         <View
           style={[
-            styles.impactCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            styles.impactHero,
+            { backgroundColor: isDark ? '#232A1E' : '#3B4431' },
           ]}
         >
-          <DonutChart
-            consumed={stats.consumedCount}
-            discarded={stats.discardedCount}
-            size={112}
-            strokeWidth={11}
-            compact
+          <BotanicalWatermark
+            color="#EFE9DF"
+            opacity={0.11}
+            size={155}
+            style={styles.impactLeaf}
           />
 
-          <View style={styles.ledgerCol}>
-            <View style={styles.ledgerRow}>
-              <View style={styles.ledgerLabelRow}>
-                <View style={[styles.dot, { backgroundColor: colors.statusValid }]} />
-                <Text style={[typeScale.meta, { color: colors.textSecondary }]}>
-                  Saved ({stats.consumedCount})
-                </Text>
-              </View>
-              <Text style={[styles.ledgerVal, { color: colors.statusValid }]}>
+          <View style={styles.impactHeaderRow}>
+            <Text style={styles.impactEyebrow}>EFFICIENCY SCORE</Text>
+            <View style={styles.impactPill}>
+              <Text style={styles.impactPillText}>
+                {stats.totalLogged} {stats.totalLogged === 1 ? 'LOGGED' : 'LOGGED'}
+              </Text>
+            </View>
+          </View>
+
+          <ImpactGauge
+            consumed={stats.consumedCount}
+            discarded={stats.discardedCount}
+          />
+
+          {/* 3-Column Frosted Cream Metric Strip */}
+          <View style={styles.impactMetrics}>
+            <View style={styles.impactMetricCol}>
+              <Text style={styles.impactMetricLabel}>SAVED</Text>
+              <Text style={[styles.impactMetricVal, { color: '#B7CE9E' }]}>
                 {formatMoney(stats.savedValue)}
               </Text>
+              <Text style={styles.impactMetricSub}>
+                {stats.consumedCount} used
+              </Text>
             </View>
 
-            <View style={[styles.hairline, { backgroundColor: colors.border }]} />
+            <View style={styles.impactMetricSep} />
 
-            <View style={styles.ledgerRow}>
-              <View style={styles.ledgerLabelRow}>
-                <View style={[styles.dot, { backgroundColor: colors.statusExpired }]} />
-                <Text style={[typeScale.meta, { color: colors.textSecondary }]}>
-                  Wasted ({stats.discardedCount})
-                </Text>
-              </View>
-              <Text style={[styles.ledgerVal, { color: colors.statusExpired }]}>
+            <View style={styles.impactMetricCol}>
+              <Text style={styles.impactMetricLabel}>WASTED</Text>
+              <Text style={[styles.impactMetricVal, { color: '#E89587' }]}>
                 {formatMoney(stats.wastedValue)}
               </Text>
+              <Text style={styles.impactMetricSub}>
+                {stats.discardedCount} discarded
+              </Text>
             </View>
 
-            <View style={[styles.hairline, { backgroundColor: colors.border }]} />
+            <View style={styles.impactMetricSep} />
 
-            <View style={styles.ledgerRow}>
-              <Text style={[typeScale.eyebrow, { color: colors.text }]}>
-                Active Stock
+            <View style={styles.impactMetricCol}>
+              <Text style={styles.impactMetricLabel}>ACTIVE</Text>
+              <Text style={[styles.impactMetricVal, { color: '#EFE9DF' }]}>
+                {summary.total}
               </Text>
-              <Text style={[styles.ledgerVal, { color: colors.text }]}>
-                {summary.total} {summary.total === 1 ? 'batch' : 'batches'}
+              <Text style={styles.impactMetricSub}>
+                {summary.total === 1 ? 'batch' : 'batches'}
               </Text>
             </View>
           </View>
@@ -643,41 +654,81 @@ const styles = StyleSheet.create({
     right: -12,
     top: -12,
   },
-  impactCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
+  impactHero: {
+    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 18,
     marginBottom: 18,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  ledgerCol: {
-    flex: 1,
-    gap: 9,
+  impactLeaf: {
+    position: 'absolute',
+    right: -24,
+    top: -18,
   },
-  ledgerRow: {
+  impactHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: 8,
   },
-  ledgerLabelRow: {
+  impactEyebrow: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 1.8,
+    color: 'rgba(239, 233, 223, 0.72)',
+  },
+  impactPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(239, 233, 223, 0.12)',
+  },
+  impactPillText: {
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+    color: '#EFE9DF',
+  },
+  impactMetrics: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(239, 233, 223, 0.16)',
+  },
+  impactMetricCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  impactMetricLabel: {
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 1.3,
+    color: 'rgba(239, 233, 223, 0.62)',
+    marginBottom: 3,
+  },
+  impactMetricVal: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  impactMetricSub: {
+    fontSize: 10.5,
+    color: 'rgba(239, 233, 223, 0.58)',
+    marginTop: 2,
+  },
+  impactMetricSep: {
+    width: 1,
+    height: 30,
+    backgroundColor: 'rgba(239, 233, 223, 0.16)',
   },
   dot: {
     width: 7,
     height: 7,
     borderRadius: 3.5,
-  },
-  ledgerVal: {
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  hairline: {
-    height: 1,
-    opacity: 0.8,
   },
   tabBar: {
     flexDirection: 'row',

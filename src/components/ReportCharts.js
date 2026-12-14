@@ -1,8 +1,137 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
 import { SERIF_FONT } from '../theme/typography';
+
+/**
+ * Creative 180° Architectural Semi-Circle Efficiency Gauge with delicate rim ticks
+ * designed for the Deep Forest-Olive Hero Impact Card.
+ */
+export function ImpactGauge({
+  consumed = 0,
+  discarded = 0,
+  width = 216,
+  trackColor = 'rgba(236, 227, 213, 0.16)',
+  savedColor = '#A8BE92',
+  wastedColor = '#D97B6C',
+  inkColor = '#EFE9DF',
+  subInkColor = 'rgba(239, 233, 223, 0.68)',
+}) {
+  const total = consumed + discarded;
+  const savedRatio = total > 0 ? consumed / total : 0;
+  const wastedRatio = total > 0 ? discarded / total : 0;
+  const pct = total > 0 ? Math.round(savedRatio * 100) : null;
+
+  const height = 122;
+  const cx = width / 2;
+  const cy = 104;
+  const radius = 82;
+  const strokeWidth = 11;
+  const semiCircumference = Math.PI * radius;
+
+  const savedLen = semiCircumference * savedRatio;
+  const wastedLen = semiCircumference * wastedRatio;
+
+  // Semi-circle path from left (180deg) to right (0deg) across the top
+  const arcPath = `M ${cx - radius} ${cy} A ${radius} ${radius} 0 0 1 ${cx + radius} ${cy}`;
+
+  // 13 delicate architectural tick marks around the inner rim
+  const ticks = Array.from({ length: 13 }, (_, i) => {
+    const angle = Math.PI - (i / 12) * Math.PI;
+    const rOuter = radius - 14;
+    const rInner = i % 3 === 0 ? radius - 22 : radius - 19;
+    return {
+      x1: cx + rOuter * Math.cos(angle),
+      y1: cy - rOuter * Math.sin(angle),
+      x2: cx + rInner * Math.cos(angle),
+      y2: cy - rInner * Math.sin(angle),
+      major: i % 3 === 0,
+    };
+  });
+
+  const statusTag =
+    total === 0
+      ? 'READY TO TRACK'
+      : pct >= 80
+      ? 'MINDFUL KEEPER'
+      : pct >= 50
+      ? 'STEADY PROGRESS'
+      : 'RESCUE FOCUS';
+
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <View style={{ width, height, alignItems: 'center', justifyContent: 'flex-end' }}>
+        <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+          {/* Architectural Inner Ticks */}
+          {ticks.map((t, idx) => (
+            <Line
+              key={idx}
+              x1={t.x1}
+              y1={t.y1}
+              x2={t.x2}
+              y2={t.y2}
+              stroke={inkColor}
+              strokeOpacity={t.major ? 0.34 : 0.16}
+              strokeWidth={t.major ? 1.4 : 1}
+              strokeLinecap="round"
+            />
+          ))}
+
+          {/* Background Semi-Circle Track */}
+          <Path
+            d={arcPath}
+            stroke={trackColor}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            fill="none"
+          />
+
+          {/* Wasted Segment (right side of arc) */}
+          {total > 0 && wastedLen > 0 && (
+            <Path
+              d={arcPath}
+              stroke={wastedColor}
+              strokeWidth={strokeWidth}
+              strokeDasharray={`${wastedLen} ${semiCircumference * 2}`}
+              strokeDashoffset={-savedLen}
+              strokeLinecap="butt"
+              fill="none"
+            />
+          )}
+
+          {/* Saved Segment (left side of arc) */}
+          {total > 0 && savedLen > 0 && (
+            <Path
+              d={arcPath}
+              stroke={savedColor}
+              strokeWidth={strokeWidth}
+              strokeDasharray={`${savedLen} ${semiCircumference * 2}`}
+              strokeDashoffset={0}
+              strokeLinecap="round"
+              fill="none"
+            />
+          )}
+        </Svg>
+
+        {/* Centered Editorial Serif Readout */}
+        <View style={styles.gaugeReadout}>
+          <Text
+            style={[
+              styles.gaugePct,
+              { color: inkColor, fontFamily: SERIF_FONT },
+            ]}
+          >
+            {pct !== null ? `${pct}%` : '—'}
+          </Text>
+          <Text style={[styles.gaugeTag, { color: subInkColor }]}>
+            {statusTag}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 /**
  * Editorial SVG Donut Chart for Consumed vs. Discarded ratio.
@@ -258,6 +387,22 @@ export function MonthlyTrendChart({ logs = [] }) {
 }
 
 const styles = StyleSheet.create({
+  gaugeReadout: {
+    position: 'absolute',
+    bottom: 6,
+    alignItems: 'center',
+  },
+  gaugePct: {
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '400',
+  },
+  gaugeTag: {
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 1.8,
+    marginTop: 2,
+  },
   donutWrap: {
     flexDirection: 'row',
     alignItems: 'center',
