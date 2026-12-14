@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Image,
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -123,70 +122,68 @@ export function DashboardScreen({
           onPress={onOpenExpiring}
           style={({ pressed }) => [
             styles.heroCard,
-            { borderColor: colors.border },
+            { backgroundColor: colors.surface, borderColor: colors.border },
             pressed && { opacity: 0.95 },
           ]}
         >
-          <ImageBackground
+          <Image
             source={HERO_PANTRY_IMAGE}
-            style={styles.heroBg}
-            imageStyle={styles.heroImg}
+            style={styles.heroBgImg}
             resizeMode="cover"
+          />
+          <View
+            style={[
+              styles.heroContent,
+              isDark && { backgroundColor: 'rgba(22, 25, 19, 0.56)' },
+            ]}
           >
-            <View
-              style={[
-                styles.heroContent,
-                isDark && { backgroundColor: 'rgba(22, 25, 19, 0.56)' },
-              ]}
-            >
-              <View style={styles.heroTextCol}>
-                <Text
-                  style={[
-                    typeScale.eyebrow,
-                    { color: isDark ? colors.primary : '#3B4431', marginBottom: 6 },
-                  ]}
-                >
-                  FRESHNESS CHECK
-                </Text>
-                <Text
-                  style={[
-                    typeScale.heroTitle,
-                    { color: isDark ? colors.text : '#23261E' },
-                  ]}
-                >
-                  {heroHeadline}
-                </Text>
-                <Text
-                  style={[
-                    typeScale.meta,
-                    {
-                      color: isDark ? colors.textSecondary : '#5A574D',
-                      marginTop: 5,
-                      marginBottom: 14,
-                    },
-                  ]}
-                >
-                  {heroSub}
-                </Text>
+            <View style={styles.heroTextCol}>
+              <Text
+                style={[
+                  typeScale.eyebrow,
+                  { color: isDark ? colors.primary : '#3B4431', marginBottom: 6 },
+                ]}
+              >
+                FRESHNESS CHECK
+              </Text>
+              <Text
+                style={[
+                  typeScale.heroTitle,
+                  { color: isDark ? colors.text : '#23261E' },
+                ]}
+              >
+                {heroHeadline}
+              </Text>
+              <Text
+                style={[
+                  typeScale.meta,
+                  {
+                    color: isDark ? colors.textSecondary : '#5A574D',
+                    marginTop: 5,
+                    marginBottom: 14,
+                  },
+                ]}
+              >
+                {heroSub}
+              </Text>
 
-                <View
+              <View
+                style={[
+                  styles.heroPillBtn,
+                  { backgroundColor: isDark ? colors.primary : '#3B4431' },
+                ]}
+              >
+                <Text
                   style={[
-                    styles.heroPillBtn,
-                    { backgroundColor: isDark ? colors.primary : '#3B4431' },
+                    typeScale.pillLabel,
+                    { color: isDark ? colors.textOnPrimary : '#ECE3D5' },
                   ]}
                 >
-                  <Text
-                    style={[
-                      typeScale.pillLabel,
-                      { color: isDark ? colors.textOnPrimary : '#ECE3D5' },
-                    ]}
-                  >
-                    Review Now
-                  </Text>
-                </View>
+                  Review Now
+                </Text>
               </View>
             </View>
-          </ImageBackground>
+          </View>
         </Pressable>
 
         {/* 3. Circular Photographic Storage Zones */}
@@ -494,22 +491,27 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
+    position: 'relative',
     marginBottom: 24,
   },
-  heroBg: {
-    flex: 1,
-  },
-  heroImg: {
-    borderRadius: 16,
+  heroBgImg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
   },
   heroContent: {
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 18,
     paddingVertical: 16,
+    zIndex: 2,
   },
   heroTextCol: {
-    width: '56%',
+    width: '54%',
   },
   heroPillBtn: {
     alignSelf: 'flex-start',

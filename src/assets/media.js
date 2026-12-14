@@ -2,7 +2,7 @@
  * Bundled Editorial Studio Photography (100% offline-ready via static require).
  */
 
-export const HERO_PANTRY_IMAGE = require('../../assets/images/hero-pantry.jpg');
+export const HERO_PANTRY_IMAGE = require('../../assets/images/hero-pantry-v2.jpg');
 
 const ZONE_IMAGES = {
   'loc-pantry': require('../../assets/images/zone-pantry.jpg'),
