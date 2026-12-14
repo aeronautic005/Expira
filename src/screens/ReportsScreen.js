@@ -6,7 +6,6 @@ import { typeScale } from '../theme/typography';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { BrandHeader } from '../components/BrandHeader';
-import { BotanicalWatermark } from '../components/BotanicalWatermark';
 import { StatusBadge } from '../components/StatusBadge';
 import { ImpactGauge, MonthlyTrendChart } from '../components/ReportCharts';
 import { exportReportCSV, exportReportPDF } from '../services/reportExport';
@@ -132,14 +131,8 @@ export function ReportsScreen({ onSelectItem }) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Editorial Screen Anchor + Botanical Watermark */}
+        {/* Editorial Screen Anchor */}
         <View style={styles.editorialHeader}>
-          <BotanicalWatermark
-            color={colors.primary}
-            opacity={0.14}
-            size={104}
-            style={styles.headerLeaf}
-          />
           <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 4 }]}>
             Insights &amp; Ledger
           </Text>
@@ -385,7 +378,7 @@ export function ReportsScreen({ onSelectItem }) {
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
               >
-                <BotanicalWatermark color={colors.primary} opacity={0.3} size={56} />
+                <Ionicons name="checkmark-circle-outline" size={26} color={colors.primary} />
                 <Text style={[typeScale.cardSerif, { color: colors.text, marginTop: 6 }]}>
                   Smooth sailing ahead.
                 </Text>
@@ -639,13 +632,6 @@ const styles = StyleSheet.create({
   },
   editorialHeader: {
     marginBottom: 18,
-    position: 'relative',
-    paddingRight: 48,
-  },
-  headerLeaf: {
-    position: 'absolute',
-    right: -12,
-    top: -12,
   },
   impactHero: {
     borderRadius: 20,

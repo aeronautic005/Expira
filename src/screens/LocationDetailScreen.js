@@ -15,7 +15,6 @@ import { typeScale } from '../theme/typography';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { BrandHeader } from '../components/BrandHeader';
-import { BotanicalWatermark } from '../components/BotanicalWatermark';
 import { StatusBadge } from '../components/StatusBadge';
 import { DepleteModal } from '../components/DepleteModal';
 import { getItemImageSource } from '../assets/media';
@@ -194,12 +193,6 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
       >
         {/* Editorial Serif Screen Anchor */}
         <View style={styles.editorialHeader}>
-          <BotanicalWatermark
-            color={colors.primary}
-            opacity={0.14}
-            size={104}
-            style={styles.headerLeaf}
-          />
           <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 4 }]}>
             {location ? 'Storage Zone' : 'Priority Watchlist'}
           </Text>
@@ -405,7 +398,7 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <BotanicalWatermark color={colors.primary} opacity={0.3} size={64} />
+            <Ionicons name="checkmark-circle-outline" size={28} color={colors.primary} />
             <Text style={[typeScale.cardSerif, { color: colors.text, marginTop: 8 }]}>
               Shelf is calm &amp; clear.
             </Text>
@@ -621,13 +614,6 @@ const styles = StyleSheet.create({
   },
   editorialHeader: {
     marginBottom: 16,
-    position: 'relative',
-    paddingRight: 48,
-  },
-  headerLeaf: {
-    position: 'absolute',
-    right: -12,
-    top: -12,
   },
   highlightCard: {
     borderRadius: 16,
