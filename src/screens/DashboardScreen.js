@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Image,
+  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -117,45 +118,75 @@ export function DashboardScreen({
           </Text>
         </View>
 
-        {/* 2. Primary Focal Point — Editorial Split Hero Freshness Card */}
+        {/* 2. Primary Focal Point — Seamless Full-Bleed Editorial Hero Card */}
         <Pressable
           onPress={onOpenExpiring}
           style={({ pressed }) => [
             styles.heroCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            { borderColor: colors.border },
             pressed && { opacity: 0.95 },
           ]}
         >
-          <View style={styles.heroLeft}>
-            <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 6 }]}>
-              FRESHNESS CHECK
-            </Text>
-            <Text style={[typeScale.heroTitle, { color: colors.text }]}>
-              {heroHeadline}
-            </Text>
-            <Text
+          <ImageBackground
+            source={HERO_PANTRY_IMAGE}
+            style={styles.heroBg}
+            imageStyle={styles.heroImg}
+            resizeMode="cover"
+          >
+            <View
               style={[
-                typeScale.meta,
-                { color: colors.textSecondary, marginTop: 5, marginBottom: 14 },
+                styles.heroContent,
+                isDark && { backgroundColor: 'rgba(22, 25, 19, 0.56)' },
               ]}
             >
-              {heroSub}
-            </Text>
+              <View style={styles.heroTextCol}>
+                <Text
+                  style={[
+                    typeScale.eyebrow,
+                    { color: isDark ? colors.primary : '#3B4431', marginBottom: 6 },
+                  ]}
+                >
+                  FRESHNESS CHECK
+                </Text>
+                <Text
+                  style={[
+                    typeScale.heroTitle,
+                    { color: isDark ? colors.text : '#23261E' },
+                  ]}
+                >
+                  {heroHeadline}
+                </Text>
+                <Text
+                  style={[
+                    typeScale.meta,
+                    {
+                      color: isDark ? colors.textSecondary : '#5A574D',
+                      marginTop: 5,
+                      marginBottom: 14,
+                    },
+                  ]}
+                >
+                  {heroSub}
+                </Text>
 
-            <View style={[styles.heroPillBtn, { backgroundColor: colors.primary }]}>
-              <Text style={[typeScale.pillLabel, { color: colors.textOnPrimary }]}>
-                Review Now
-              </Text>
+                <View
+                  style={[
+                    styles.heroPillBtn,
+                    { backgroundColor: isDark ? colors.primary : '#3B4431' },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      typeScale.pillLabel,
+                      { color: isDark ? colors.textOnPrimary : '#ECE3D5' },
+                    ]}
+                  >
+                    Review Now
+                  </Text>
+                </View>
+              </View>
             </View>
-          </View>
-
-          <View style={styles.heroRight}>
-            <Image
-              source={HERO_PANTRY_IMAGE}
-              style={styles.heroPhoto}
-              resizeMode="cover"
-            />
-          </View>
+          </ImageBackground>
         </Pressable>
 
         {/* 3. Circular Photographic Storage Zones */}
@@ -463,28 +494,22 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    flexDirection: 'row',
     marginBottom: 24,
   },
-  heroLeft: {
-    flex: 1.15,
-    paddingLeft: 18,
-    paddingRight: 10,
-    paddingVertical: 16,
+  heroBg: {
+    flex: 1,
+  },
+  heroImg: {
+    borderRadius: 16,
+  },
+  heroContent: {
+    flex: 1,
     justifyContent: 'center',
-    zIndex: 2,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
   },
-  heroRight: {
-    flex: 0.95,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  heroPhoto: {
-    width: 315,
-    height: 184,
-    position: 'absolute',
-    right: -6,
-    bottom: -4,
+  heroTextCol: {
+    width: '56%',
   },
   heroPillBtn: {
     alignSelf: 'flex-start',
