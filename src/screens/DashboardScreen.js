@@ -490,7 +490,6 @@ const styles = StyleSheet.create({
     height: 176,
     borderRadius: 16,
     overflow: 'hidden',
-    borderWidth: 1,
     position: 'relative',
     marginBottom: 24,
   },
