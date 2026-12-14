@@ -15,7 +15,7 @@ import {
   formatHourLabel,
   sendTestNotification,
 } from '../services/notifications';
-import { WaveDivider } from '../components/WaveDivider';
+import { BrandHeader } from '../components/BrandHeader';
 
 const THEME_OPTIONS = [
   { key: 'light', label: 'Light', icon: 'sunny-outline' },
@@ -56,14 +56,14 @@ export function SettingsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <BrandHeader />
+
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
+        <Text style={[styles.title, { color: colors.text }]}>PROFILE &amp; SETTINGS</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Appearance, reminders & cloud sync
+          Appearance, reminders &amp; cloud sync
         </Text>
       </View>
-
-      <WaveDivider />
 
       {/* Cozy In-App Test Notification Banner */}
       {testBanner && (
@@ -442,11 +442,12 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 20,
     paddingTop: 14,
-    paddingBottom: 10,
+    paddingBottom: 6,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 17,
+    fontWeight: '600',
+    letterSpacing: 1.8,
   },
   subtitle: {
     fontSize: 12,

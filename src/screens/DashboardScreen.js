@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Image,
+  ImageBackground,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,15 +15,39 @@ import { useTheme } from '../theme/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
-import { WaveDivider } from '../components/WaveDivider';
+import { BrandHeader } from '../components/BrandHeader';
+import { BotanicalWatermark } from '../components/BotanicalWatermark';
 import { StatusBadge } from '../components/StatusBadge';
 import { AddLocationModal } from '../components/AddLocationModal';
+import {
+  getItemImageSource,
+  getZoneImageSource,
+  HERO_PANTRY_IMAGE,
+} from '../assets/media';
 import { EXPIRY_STATUS, formatDisplayDate, formatRelativeExpiry } from '../utils/expiry';
 
-export function DashboardScreen({ onOpenLocation, onOpenExpiring, onSelectItem }) {
-  const { colors, isDark, setPreference } = useTheme();
+const SERIF = Platform.select({
+  ios: 'Georgia',
+  android: 'serif',
+  default: 'Georgia, Times New Roman, serif',
+});
+
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function DashboardScreen({
+  onOpenLocation,
+  onOpenExpiring,
+  onOpenReports,
+  onSelectItem,
+}) {
+  const { colors, isDark } = useTheme();
   const { user } = useAuth();
-  const { locations, items, summary, syncState, addLocation } = useInventory();
+  const { locations, items, summary, addLocation } = useInventory();
   const { settings } = useSettings();
 
   const [query, setQuery] = useState('');
@@ -41,7 +68,6 @@ export function DashboardScreen({ onOpenLocation, onOpenExpiring, onSelectItem }
     return map;
   }, [locations, items]);
 
-  // Global search across all storage zones
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
@@ -53,151 +79,164 @@ export function DashboardScreen({ onOpenLocation, onOpenExpiring, onSelectItem }
     });
   }, [query, items]);
 
+  const alertHeadline =
+    summary.expired > 0 || summary.expiringSoon > 0
+      ? `${summary.expired} EXPIRED · ${summary.expiringSoon} EXPIRING SOON`
+      : `${summary.total} FRESH ITEMS IN STOCK`;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Cozy Top Brand Header */}
-      <View style={styles.topBar}>
-        <View style={styles.topLeft}>
-          <Text style={[styles.brandWordmark, { color: colors.primary }]}>Expira</Text>
-          <View
-            style={[
-              styles.syncChip,
-              { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
-            ]}
-          >
-            <Ionicons
-              name={user?.isGuest ? 'phone-portrait-outline' : 'cloud-done-outline'}
-              size={12}
-              color={colors.primary}
-            />
-            <Text style={[styles.syncChipText, { color: colors.primary }]}>
-              {user?.isGuest
-                ? 'Local'
-                : syncState.status === 'syncing'
-                ? 'Syncing...'
-                : 'Synced'}
-            </Text>
-          </View>
-        </View>
-
-        <Pressable
-          onPress={() => setPreference(isDark ? 'light' : 'dark')}
-          style={[
-            styles.iconCircle,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-          accessibilityLabel="Switch light or dark mode"
-        >
-          <Ionicons
-            name={isDark ? 'sunny-outline' : 'moon-outline'}
-            size={18}
-            color={colors.primary}
-          />
-        </Pressable>
-      </View>
-
-      <WaveDivider />
+      <BrandHeader onOpenWatchlist={onOpenExpiring} />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Greeting Row */}
-        <View style={styles.greetingRow}>
-          <View>
-            <Text style={[styles.greetingSub, { color: colors.textSecondary }]}>
-              What's fresh today?
-            </Text>
-            <Text style={[styles.greetingName, { color: colors.text }]}>
-              {user?.name || 'My Pantry'}
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.totalPill,
-              { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
-            ]}
-          >
-            <Text style={[styles.totalPillNum, { color: colors.primary }]}>
-              {summary.total}
-            </Text>
-            <Text style={[styles.totalPillLabel, { color: colors.textSecondary }]}>
-              items
-            </Text>
-          </View>
+        {/* Editorial Personal Greeting */}
+        <View style={styles.greetingBlock}>
+          <Text style={[styles.greetingTitle, { color: colors.text, fontFamily: SERIF }]}>
+            {getTimeGreeting()}, {user?.name || 'My Pantry'}.
+          </Text>
+          <Text style={[styles.greetingSub, { color: colors.textSecondary }]}>
+            Keep your shelves fresh and mindful today.
+          </Text>
         </View>
 
-        {/* Top Expiry Summary Banner */}
+        {/* MOYA-Style Photographic Hero Banner Card */}
         <Pressable
           onPress={onOpenExpiring}
           style={({ pressed }) => [
-            styles.summaryBanner,
-            {
-              backgroundColor: colors.surfaceAccent,
-              borderColor: colors.border,
-            },
-            pressed && { opacity: 0.92 },
+            styles.heroCard,
+            { borderColor: colors.border },
+            pressed && { opacity: 0.95 },
           ]}
         >
-          <View style={styles.summaryCol}>
-            <Text style={[styles.summaryNum, { color: colors.statusExpired }]}>
-              {summary.expired}
-            </Text>
-            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
-              Expired
-            </Text>
-          </View>
+          <ImageBackground
+            source={HERO_PANTRY_IMAGE}
+            style={styles.heroBg}
+            imageStyle={styles.heroImg}
+            resizeMode="cover"
+          >
+            {/* Soft scrim on left side so editorial typography is always crisp */}
+            <View
+              style={[
+                styles.heroOverlay,
+                {
+                  backgroundColor: isDark
+                    ? 'rgba(22, 25, 19, 0.72)'
+                    : 'rgba(235, 227, 214, 0.76)',
+                },
+              ]}
+            >
+              <Text style={[styles.heroTitle, { color: colors.text, fontFamily: SERIF }]}>
+                PANTRY{'\n'}FRESHNESS
+              </Text>
+              <Text style={[styles.heroMeta, { color: colors.textSecondary }]}>
+                {alertHeadline}
+              </Text>
 
-          <View style={[styles.summaryDivider, { backgroundColor: colors.borderStrong }]} />
-
-          <View style={styles.summaryCol}>
-            <Text style={[styles.summaryNum, { color: colors.statusSoon }]}>
-              {summary.expiringSoon}
-            </Text>
-            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
-              Expiring Soon
-            </Text>
-          </View>
-
-          <View style={[styles.summaryDivider, { backgroundColor: colors.borderStrong }]} />
-
-          <View style={styles.summaryCol}>
-            <Text style={[styles.summaryNum, { color: colors.statusValid }]}>
-              {summary.valid}
-            </Text>
-            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
-              Fresh
-            </Text>
-          </View>
+              <View style={[styles.heroPillBtn, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.heroPillText, { color: colors.textOnPrimary }]}>
+                  REVIEW NOW
+                </Text>
+              </View>
+            </View>
+          </ImageBackground>
         </Pressable>
 
-        {/* Global Search Bar */}
+        {/* Circular Photographic Storage Zones Row ("EXPLORE STORAGE ZONES") */}
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionHeading, { color: colors.text }]}>
+            EXPLORE STORAGE ZONES
+          </Text>
+          <Pressable onPress={() => setShowAddZone(true)}>
+            <Text style={[styles.sectionAction, { color: colors.textSecondary }]}>
+              + ADD ZONE
+            </Text>
+          </Pressable>
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.zonesScroll}
+        >
+          {locations.map((loc) => {
+            const stat = locationStats[loc.id] || { total: 0, expired: 0, soon: 0 };
+            return (
+              <Pressable
+                key={loc.id}
+                onPress={() => onOpenLocation(loc)}
+                style={({ pressed }) => [
+                  styles.zoneCircleItem,
+                  pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.circleFrame,
+                    { borderColor: colors.border, backgroundColor: colors.surface },
+                  ]}
+                >
+                  <Image
+                    source={getZoneImageSource(loc)}
+                    style={styles.circlePhoto}
+                    resizeMode="cover"
+                  />
+                  {(stat.expired > 0 || stat.soon > 0) && (
+                    <View
+                      style={[
+                        styles.zoneStatusDot,
+                        {
+                          backgroundColor:
+                            stat.expired > 0 ? colors.statusExpired : colors.statusSoon,
+                          borderColor: colors.background,
+                        },
+                      ]}
+                    />
+                  )}
+                </View>
+                <Text
+                  style={[styles.zoneLabel, { color: colors.text }]}
+                  numberOfLines={1}
+                >
+                  {loc.name.toUpperCase()}
+                </Text>
+                <Text style={[styles.zoneCount, { color: colors.textMuted }]}>
+                  {stat.total} {stat.total === 1 ? 'item' : 'items'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Minimalist Global Search Bar */}
         <View
           style={[
             styles.searchBar,
             { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
           ]}
         >
-          <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+          <Ionicons name="search-outline" size={16} color={colors.textMuted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search all shelves (e.g., Milk, Oats)..."
+            placeholder="Search across all storage zones..."
             placeholderTextColor={colors.textMuted}
             style={[styles.searchInput, { color: colors.text }]}
           />
           {Boolean(query) && (
             <Pressable onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+              <Ionicons name="close-circle" size={16} color={colors.textMuted} />
             </Pressable>
           )}
         </View>
 
-        {/* Global Search Results OR Storage Locations Grid */}
+        {/* Search Results OR Editorial Insight Card + Quick Snapshot */}
         {query.trim().length > 0 ? (
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Search Results ({searchResults.length})
+          <View style={styles.resultsBlock}>
+            <Text style={[styles.sectionHeading, { color: colors.text, marginBottom: 10 }]}>
+              MATCHING ITEMS ({searchResults.length})
             </Text>
             {searchResults.length === 0 ? (
               <View
@@ -206,30 +245,36 @@ export function DashboardScreen({ onOpenLocation, onOpenExpiring, onSelectItem }
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
               >
-                <Ionicons name="search-outline" size={28} color={colors.textMuted} />
                 <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                  No matching items
+                  Nothing found for "{query.trim()}"
                 </Text>
                 <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                  Looks like you don't have "{query.trim()}" in stock yet.
+                  Tap + in the bottom bar to add it to your pantry.
                 </Text>
               </View>
             ) : (
               searchResults.map((item) => (
                 <Pressable
                   key={item.id}
-                  onPress={() => (onSelectItem ? onSelectItem(item) : onOpenLocation(item.location))}
+                  onPress={() =>
+                    onSelectItem ? onSelectItem(item) : onOpenLocation(item.location)
+                  }
                   style={[
-                    styles.searchResultCard,
+                    styles.resultCard,
                     { backgroundColor: colors.surface, borderColor: colors.border },
                   ]}
                 >
+                  <Image
+                    source={getItemImageSource(item)}
+                    style={styles.resultThumb}
+                    resizeMode="cover"
+                  />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.itemName, { color: colors.text }]}>
+                    <Text style={[styles.resultName, { color: colors.text }]}>
                       {item.product?.name}
                     </Text>
-                    <Text style={[styles.itemMeta, { color: colors.textSecondary }]}>
-                      {item.location?.name} · Qty {item.quantity} {item.unit} ·{' '}
+                    <Text style={[styles.resultMeta, { color: colors.textSecondary }]}>
+                      {item.location?.name} · {item.quantity} {item.unit} ·{' '}
                       {formatDisplayDate(item.expiry_date, settings.dateFormat)}
                     </Text>
                   </View>
@@ -243,72 +288,74 @@ export function DashboardScreen({ onOpenLocation, onOpenExpiring, onSelectItem }
             )}
           </View>
         ) : (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                Storage Zones
-              </Text>
-              <Pressable
-                onPress={() => setShowAddZone(true)}
-                style={[
-                  styles.addZoneChip,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                <Ionicons name="add" size={15} color={colors.primary} />
-                <Text style={[styles.addZoneText, { color: colors.primary }]}>New Zone</Text>
-              </Pressable>
-            </View>
+          <>
+            {/* MOYA-Style Editorial Bottom Banner ("TRACK MINDFULLY. WASTE LESS.") */}
+            <Pressable
+              onPress={onOpenReports}
+              style={({ pressed }) => [
+                styles.editorialCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                pressed && { opacity: 0.9 },
+              ]}
+            >
+              <View style={styles.editorialIconBox}>
+                <BotanicalWatermark
+                  color={colors.primary}
+                  opacity={0.45}
+                  size={56}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={[
+                    styles.editorialTitle,
+                    { color: colors.text, fontFamily: SERIF },
+                  ]}
+                >
+                  TRACK MINDFULLY.{'\n'}WASTE LESS.
+                </Text>
+                <Text style={[styles.editorialLink, { color: colors.textSecondary }]}>
+                  DISCOVER INSIGHTS &amp; REPORTS
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </Pressable>
 
-            <View style={styles.grid}>
-              {locations.map((loc) => {
-                const stat = locationStats[loc.id] || { total: 0, expired: 0, soon: 0 };
-                return (
-                  <Pressable
-                    key={loc.id}
-                    onPress={() => onOpenLocation(loc)}
-                    style={({ pressed }) => [
-                      styles.zoneCard,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                      },
-                      pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
-                    ]}
-                  >
-                    <View style={styles.zoneCardTop}>
-                      <View
-                        style={[
-                          styles.zoneIconWrap,
-                          { backgroundColor: colors.surfaceAccent },
-                        ]}
-                      >
-                        <Ionicons name={loc.icon_name} size={22} color={colors.primary} />
-                      </View>
-                      {(stat.expired > 0 || stat.soon > 0) && (
-                        <View
-                          style={[
-                            styles.alertDot,
-                            {
-                              backgroundColor:
-                                stat.expired > 0 ? colors.statusExpired : colors.statusSoon,
-                            },
-                          ]}
-                        />
-                      )}
-                    </View>
-
-                    <Text style={[styles.zoneName, { color: colors.text }]} numberOfLines={1}>
-                      {loc.name}
-                    </Text>
-                    <Text style={[styles.zoneCount, { color: colors.textSecondary }]}>
-                      {stat.total === 1 ? '1 item' : `${stat.total} items`}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+            {/* Quick Freshness Metrics Strip */}
+            <View
+              style={[
+                styles.kpiStrip,
+                { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.kpiCell}>
+                <Text style={[styles.kpiVal, { color: colors.statusExpired }]}>
+                  {summary.expired}
+                </Text>
+                <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
+                  EXPIRED
+                </Text>
+              </View>
+              <View style={[styles.kpiSep, { backgroundColor: colors.border }]} />
+              <View style={styles.kpiCell}>
+                <Text style={[styles.kpiVal, { color: colors.statusSoon }]}>
+                  {summary.expiringSoon}
+                </Text>
+                <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
+                  SOON
+                </Text>
+              </View>
+              <View style={[styles.kpiSep, { backgroundColor: colors.border }]} />
+              <View style={styles.kpiCell}>
+                <Text style={[styles.kpiVal, { color: colors.statusValid }]}>
+                  {summary.valid}
+                </Text>
+                <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
+                  FRESH
+                </Text>
+              </View>
             </View>
-          </View>
+          </>
         )}
       </ScrollView>
 
@@ -325,126 +372,65 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 8,
-  },
-  topLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  brandWordmark: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  syncChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  syncChipText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 110,
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 92,
   },
-  greetingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
+  greetingBlock: {
+    marginBottom: 14,
+  },
+  greetingTitle: {
+    fontSize: 19,
+    fontWeight: '400',
   },
   greetingSub: {
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  greetingName: {
-    fontSize: 22,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  totalPill: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  totalPillNum: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  totalPillLabel: {
     fontSize: 12,
-    fontWeight: '600',
-  },
-  summaryBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 16,
-    paddingHorizontal: 10,
-    marginBottom: 16,
-  },
-  summaryCol: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  summaryNum: {
-    fontSize: 24,
-    fontWeight: '800',
-  },
-  summaryLabel: {
-    fontSize: 12,
-    fontWeight: '600',
     marginTop: 3,
   },
-  summaryDivider: {
-    width: 1,
-    height: 30,
-    opacity: 0.5,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
+  heroCard: {
+    height: 158,
     borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    overflow: 'hidden',
+    borderWidth: 1,
     marginBottom: 20,
   },
-  searchInput: {
+  heroBg: {
     flex: 1,
-    fontSize: 14,
-    padding: 0,
+    justifyContent: 'center',
   },
-  section: {
-    marginBottom: 16,
+  heroImg: {
+    borderRadius: 16,
+  },
+  heroOverlay: {
+    width: '62%',
+    height: '100%',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    justifyContent: 'center',
+  },
+  heroTitle: {
+    fontSize: 18,
+    lineHeight: 22,
+    letterSpacing: 1.2,
+  },
+  heroMeta: {
+    fontSize: 9.5,
+    fontWeight: '600',
+    letterSpacing: 0.8,
+    marginTop: 5,
+    marginBottom: 12,
+  },
+  heroPillBtn: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  heroPillText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 1.2,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -452,93 +438,164 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  sectionTitle: {
-    fontSize: 16,
+  sectionHeading: {
+    fontSize: 11,
     fontWeight: '700',
+    letterSpacing: 1.3,
   },
-  addZoneChip: {
+  sectionAction: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textDecorationLine: 'underline',
+  },
+  zonesScroll: {
+    paddingBottom: 6,
+    gap: 14,
+    marginBottom: 16,
+  },
+  zoneCircleItem: {
+    width: 78,
+    alignItems: 'center',
+  },
+  circleFrame: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    borderWidth: 1.2,
+    padding: 3,
+    position: 'relative',
+    marginBottom: 7,
+  },
+  circlePhoto: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 32,
+  },
+  zoneStatusDot: {
+    position: 'absolute',
+    top: 1,
+    right: 1,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+  },
+  zoneLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textAlign: 'center',
+  },
+  zoneCount: {
+    fontSize: 10,
+    marginTop: 1,
+  },
+  searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
+    gap: 8,
     borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 16,
   },
-  addZoneText: {
-    fontSize: 12,
-    fontWeight: '700',
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    padding: 0,
   },
-  grid: {
+  editorialCard: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    alignItems: 'center',
     gap: 12,
-  },
-  zoneCard: {
-    width: '48%',
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 15,
-  },
-  zoneCardTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  zoneIconWrap: {
-    width: 42,
-    height: 42,
     borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    marginBottom: 14,
+  },
+  editorialIconBox: {
+    width: 56,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  alertDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  editorialTitle: {
+    fontSize: 14,
+    lineHeight: 19,
+    letterSpacing: 0.8,
   },
-  zoneName: {
-    fontSize: 15,
+  editorialLink: {
+    fontSize: 9.5,
+    fontWeight: '600',
+    letterSpacing: 1.1,
+    marginTop: 5,
+  },
+  kpiStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 12,
+  },
+  kpiCell: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  kpiVal: {
+    fontSize: 18,
     fontWeight: '700',
   },
-  zoneCount: {
-    fontSize: 12,
-    marginTop: 3,
-    fontWeight: '500',
+  kpiLabel: {
+    fontSize: 9.5,
+    fontWeight: '600',
+    letterSpacing: 1,
+    marginTop: 2,
   },
-  searchResultCard: {
+  kpiSep: {
+    width: 1,
+    height: 26,
+  },
+  resultsBlock: {
+    marginTop: 2,
+  },
+  resultCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
-    padding: 14,
+    padding: 10,
     marginBottom: 10,
   },
-  itemName: {
-    fontSize: 15,
+  resultThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+  },
+  resultName: {
+    fontSize: 13.5,
     fontWeight: '700',
   },
-  itemMeta: {
-    fontSize: 12,
-    marginTop: 3,
+  resultMeta: {
+    fontSize: 11,
+    marginTop: 2,
   },
   emptyCard: {
-    alignItems: 'center',
-    padding: 26,
-    borderRadius: 18,
+    padding: 20,
+    borderRadius: 14,
     borderWidth: 1,
+    alignItems: 'center',
   },
   emptyTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
-    marginTop: 10,
   },
   emptySub: {
-    fontSize: 13,
-    textAlign: 'center',
+    fontSize: 12,
     marginTop: 4,
+    textAlign: 'center',
   },
 });

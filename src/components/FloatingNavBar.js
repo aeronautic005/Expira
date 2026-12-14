@@ -1,135 +1,99 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 
 const LEFT_TABS = [
-  { key: 'dashboard', icon: 'home-outline', activeIcon: 'home', label: 'Home' },
-  { key: 'expiring', icon: 'time-outline', activeIcon: 'time', label: 'Expiring' },
+  { key: 'dashboard', icon: 'home-outline', activeIcon: 'home', label: 'HOME' },
+  { key: 'expiring', icon: 'time-outline', activeIcon: 'time', label: 'WATCHLIST' },
 ];
 
 const RIGHT_TABS = [
-  { key: 'reports', icon: 'pie-chart-outline', activeIcon: 'pie-chart', label: 'Reports' },
-  { key: 'settings', icon: 'settings-outline', activeIcon: 'settings', label: 'Settings' },
+  { key: 'reports', icon: 'bar-chart-outline', activeIcon: 'bar-chart', label: 'REPORTS' },
+  { key: 'settings', icon: 'person-outline', activeIcon: 'person', label: 'PROFILE' },
 ];
 
 /**
- * Signature dark pill-shaped floating bottom dock with centered circular '+' FAB,
- * matching the reference design's iconic bottom navigation bar.
+ * Full-width deep forest-olive bottom navigation bar matching the MOYA reference,
+ * with tracked micro-labels and a clean centered '+' quick-add button.
  */
 export function FloatingNavBar({ activeTab, onSelectTab, onPressAdd }) {
   const { colors } = useTheme();
 
   const renderTab = (tab) => {
     const isActive = activeTab === tab.key;
+    const tint = isActive ? colors.dockIconActive : colors.dockIcon;
     return (
       <Pressable
         key={tab.key}
         onPress={() => onSelectTab(tab.key)}
         accessibilityRole="button"
         accessibilityLabel={tab.label}
-        style={({ pressed }) => [
-          styles.tabBtn,
-          pressed && { opacity: 0.7 },
-        ]}
+        style={({ pressed }) => [styles.tabBtn, pressed && { opacity: 0.7 }]}
       >
-        <Ionicons
-          name={isActive ? tab.activeIcon : tab.icon}
-          size={22}
-          color={isActive ? colors.dockIconActive : colors.dockIcon}
-        />
-        {isActive && (
-          <View style={[styles.activeDot, { backgroundColor: colors.secondary }]} />
-        )}
+        <Ionicons name={isActive ? tab.activeIcon : tab.icon} size={20} color={tint} />
+        <Text style={[styles.tabLabel, { color: tint, fontWeight: isActive ? '700' : '500' }]}>
+          {tab.label}
+        </Text>
       </Pressable>
     );
   };
 
   return (
-    <View style={styles.wrapper} pointerEvents="box-none">
-      <View style={[styles.dock, { backgroundColor: colors.dockBg }]}>
-        <View style={styles.sideGroup}>{LEFT_TABS.map(renderTab)}</View>
-
-        <View style={styles.fabSlot} />
-
-        <View style={styles.sideGroup}>{RIGHT_TABS.map(renderTab)}</View>
-      </View>
+    <View style={[styles.bar, { backgroundColor: colors.dockBg }]}>
+      {LEFT_TABS.map(renderTab)}
 
       <Pressable
         onPress={onPressAdd}
         accessibilityRole="button"
         accessibilityLabel="Add item"
         style={({ pressed }) => [
-          styles.fab,
-          {
-            backgroundColor: colors.fabBg,
-            borderColor: colors.fabBorder,
-          },
+          styles.addBtn,
+          { backgroundColor: colors.fabBg, borderColor: colors.dockIconActive },
           pressed && { transform: [{ scale: 0.94 }] },
         ]}
       >
-        <Ionicons name="add" size={28} color={colors.fabIcon} />
+        <Ionicons name="add" size={24} color={colors.fabIcon} />
       </Pressable>
+
+      {RIGHT_TABS.map(renderTab)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
+  bar: {
     position: 'absolute',
-    left: 20,
-    right: 20,
-    bottom: 18,
-    alignItems: 'center',
-  },
-  dock: {
-    width: '100%',
-    height: 58,
-    borderRadius: 29,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 68,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 14,
-    elevation: 10,
-  },
-  sideGroup: {
-    flex: 1,
-    flexDirection: 'row',
     justifyContent: 'space-around',
-    alignItems: 'center',
-  },
-  fabSlot: {
-    width: 64,
+    paddingHorizontal: 8,
+    paddingBottom: 6,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
   },
   tabBtn: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    gap: 3,
+    paddingVertical: 6,
   },
-  activeDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    marginTop: 3,
+  tabLabel: {
+    fontSize: 9,
+    letterSpacing: 0.9,
   },
-  fab: {
-    position: 'absolute',
-    top: -16,
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 3.5,
+  addBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1.2,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    elevation: 12,
+    marginHorizontal: 4,
   },
 });

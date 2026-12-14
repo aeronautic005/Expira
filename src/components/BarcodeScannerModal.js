@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { AppModal } from './AppModal';
 import { useTheme } from '../theme/ThemeContext';
 
 const SAMPLE_BARCODES = [
@@ -46,8 +46,9 @@ export function BarcodeScannerModal({ visible, onClose, onScanned }) {
   const isWeb = Platform.OS === 'web';
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible={visible} transparent animationType="fade" onRequestClose={onClose} zIndex={120}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View
           style={[
             styles.card,
@@ -189,7 +190,7 @@ export function BarcodeScannerModal({ visible, onClose, onScanned }) {
           )}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

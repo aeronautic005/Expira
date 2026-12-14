@@ -1,6 +1,7 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AppModal } from './AppModal';
 import { useTheme } from '../theme/ThemeContext';
 
 /**
@@ -12,8 +13,9 @@ export function DepleteModal({ item, onClose, onConfirm }) {
   if (!item) return null;
 
   return (
-    <Modal visible={Boolean(item)} transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible={Boolean(item)} transparent animationType="fade" onRequestClose={onClose} zIndex={110}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View
           style={[
             styles.card,
@@ -74,7 +76,7 @@ export function DepleteModal({ item, onClose, onConfirm }) {
           </Pressable>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

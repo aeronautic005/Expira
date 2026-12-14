@@ -26,7 +26,7 @@ export function PhoneFrame({ children }) {
     <View
       style={[
         styles.desktopBackdrop,
-        { backgroundColor: isDark ? '#0B0D10' : '#3C2727' },
+        { backgroundColor: colors.desktopBackdrop || (isDark ? '#0E100C' : '#DDD2C2') },
       ]}
     >
       <View
@@ -44,8 +44,13 @@ export function PhoneFrame({ children }) {
         </View>
         <View style={styles.phoneScreen}>{children}</View>
       </View>
-      <Text style={styles.previewCaption}>
-        Expira · Mobile Preview (390×{Math.round(frameHeight)})
+      <Text
+        style={[
+          styles.previewCaption,
+          { color: isDark ? 'rgba(242, 236, 225, 0.55)' : 'rgba(59, 68, 49, 0.65)' },
+        ]}
+      >
+        EXPIRA · Mobile Preview (390×{Math.round(frameHeight)})
       </Text>
     </View>
   );

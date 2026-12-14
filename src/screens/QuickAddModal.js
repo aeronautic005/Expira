@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -12,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AppModal } from '../components/AppModal';
 import { useTheme } from '../theme/ThemeContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
@@ -147,14 +147,18 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <AppModal visible={visible} transparent animationType="slide" onRequestClose={onClose} zIndex={100}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View
           style={[
             styles.sheet,
             { backgroundColor: colors.background, borderColor: colors.border },
           ]}
         >
+          <View style={styles.dragHandleWrap}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.borderStrong }]} />
+          </View>
           <View style={styles.sheetHeader}>
             <Text style={[styles.title, { color: colors.text }]}>Add Item</Text>
             <Pressable
@@ -542,7 +546,7 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
         onClose={() => setScannerOpen(false)}
         onScanned={(code) => handleBarcodeLookup(code)}
       />
-    </Modal>
+    </AppModal>
   );
 }
 
@@ -551,13 +555,24 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
   },
+  dragHandleWrap: {
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  dragHandle: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    opacity: 0.7,
+  },
   sheet: {
-    maxHeight: '90%',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    maxHeight: '88%',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
     borderWidth: 1,
-    padding: 20,
-    paddingBottom: 28,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 24,
   },
   sheetHeader: {
     flexDirection: 'row',

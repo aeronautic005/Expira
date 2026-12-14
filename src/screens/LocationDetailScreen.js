@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,21 +13,28 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
-import { WaveDivider } from '../components/WaveDivider';
+import { BrandHeader } from '../components/BrandHeader';
+import { BotanicalWatermark } from '../components/BotanicalWatermark';
 import { StatusBadge } from '../components/StatusBadge';
 import { DepleteModal } from '../components/DepleteModal';
+import { getItemImageSource } from '../assets/media';
 import { EXPIRY_STATUS, formatDisplayDate, formatRelativeExpiry } from '../utils/expiry';
 
+const SERIF = Platform.select({
+  ios: 'Georgia',
+  android: 'serif',
+  default: 'Georgia, Times New Roman, serif',
+});
+
 const FILTERS = [
-  { key: 'ALL', label: 'All' },
-  { key: EXPIRY_STATUS.EXPIRED, label: 'Expired' },
-  { key: EXPIRY_STATUS.EXPIRING_SOON, label: 'Soon' },
-  { key: EXPIRY_STATUS.VALID, label: 'Valid' },
+  { key: 'ALL', label: 'ALL' },
+  { key: EXPIRY_STATUS.EXPIRED, label: 'EXPIRED' },
+  { key: EXPIRY_STATUS.EXPIRING_SOON, label: 'SOON' },
+  { key: EXPIRY_STATUS.VALID, label: 'FRESH' },
 ];
 
 /**
- * Serves both as a Location Detail View (when `location` is provided)
- * and as the global Expiring Soon / All Items view (when `location` is null).
+ * MOYA-inspired Editorial Catalog View for a Storage Zone or the Expiring Watchlist.
  */
 export function LocationDetailScreen({ location = null, onBack, onSelectItem }) {
   const { colors } = useTheme();
@@ -60,50 +68,31 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.header}>
-        {onBack ? (
-          <Pressable
-            onPress={onBack}
-            style={[styles.backBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          >
-            <Ionicons name="arrow-back" size={18} color={colors.text} />
-          </Pressable>
-        ) : (
-          <View style={[styles.backBtn, { backgroundColor: colors.surfaceAccent, borderColor: colors.border }]}>
-            <Ionicons name="time-outline" size={18} color={colors.primary} />
-          </View>
-        )}
+      <BrandHeader onBack={onBack} />
 
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: colors.text }]}>
-            {location ? location.name : 'Expiring Watchlist'}
+      <ScrollView
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Editorial Title + Botanical Watermark (matches MOYA Catalog screen) */}
+        <View style={styles.editorialHeader}>
+          <BotanicalWatermark
+            color={colors.primary}
+            opacity={0.14}
+            size={108}
+            style={styles.headerLeaf}
+          />
+          <Text style={[styles.title, { color: colors.text, fontFamily: SERIF }]}>
+            {(location ? location.name : 'Expiring Watchlist').toUpperCase()}
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Sorted by soonest expiry date first
+            {location
+              ? 'Sorted by soonest expiry date so nothing goes unnoticed.'
+              : 'Items approaching or past their expiry date across all zones.'}
           </Text>
         </View>
-      </View>
 
-      <WaveDivider />
-
-      {/* Search & Filter Chips */}
-      <View style={styles.controls}>
-        <View
-          style={[
-            styles.searchBox,
-            { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-          ]}
-        >
-          <Ionicons name="search-outline" size={16} color={colors.textMuted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Filter items..."
-            placeholderTextColor={colors.textMuted}
-            style={[styles.searchInput, { color: colors.text }]}
-          />
-        </View>
-
+        {/* MOYA Pill Filters */}
         <View style={styles.filterRow}>
           {FILTERS.map((f) => {
             const active = filter === f.key;
@@ -114,8 +103,8 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
                 style={[
                   styles.filterChip,
                   {
-                    backgroundColor: active ? colors.primary : colors.surface,
-                    borderColor: active ? colors.primary : colors.border,
+                    backgroundColor: active ? colors.primary : 'transparent',
+                    borderColor: active ? colors.primary : colors.borderStrong,
                   },
                 ]}
               >
@@ -131,12 +120,25 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
             );
           })}
         </View>
-      </View>
 
-      <ScrollView
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      >
+        {/* Minimal Search Filter */}
+        <View
+          style={[
+            styles.searchBox,
+            { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="search-outline" size={15} color={colors.textMuted} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Filter items..."
+            placeholderTextColor={colors.textMuted}
+            style={[styles.searchInput, { color: colors.text }]}
+          />
+        </View>
+
+        {/* Product Cards with Real Studio Photos + MOYA Checkout Stepper */}
         {filteredItems.length === 0 ? (
           <View
             style={[
@@ -144,12 +146,13 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <Ionicons name="sparkles-outline" size={30} color={colors.primary} />
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              All clear here!
+            <BotanicalWatermark color={colors.primary} opacity={0.3} size={64} />
+            <Text style={[styles.emptyTitle, { color: colors.text, fontFamily: SERIF }]}>
+              Shelf is calm &amp; clear.
             </Text>
             <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
-              Tap the + button below to add items to {location ? location.name : 'your pantry'}.
+              Tap + in the bottom bar to add items to{' '}
+              {location ? location.name : 'your pantry'}.
             </Text>
           </View>
         ) : (
@@ -163,75 +166,67 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
                 pressed && { opacity: 0.92 },
               ]}
             >
-              <View style={styles.cardTop}>
-                {item.product?.image_path ? (
-                  <Image
-                    source={{ uri: item.product.image_path }}
-                    style={styles.thumb}
+              <Image
+                source={getItemImageSource(item)}
+                style={styles.productPhoto}
+                resizeMode="cover"
+              />
+
+              <View style={styles.cardBody}>
+                <View style={styles.cardTopRow}>
+                  <Text
+                    style={[styles.itemName, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {(item.product?.name || 'Item').toUpperCase()}
+                  </Text>
+                </View>
+
+                <Text style={[styles.itemBrand, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {[
+                    item.product?.brand,
+                    !location && item.location?.name,
+                    formatDisplayDate(item.expiry_date, settings.dateFormat),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+
+                <View style={styles.cardBottomRow}>
+                  <StatusBadge
+                    status={item.status}
+                    label={formatRelativeExpiry(item.expiry_date)}
+                    compact
                   />
-                ) : (
+
+                  {/* MOYA Checkout-Style Inline Stepper */}
                   <View
                     style={[
-                      styles.thumbPlaceholder,
-                      { backgroundColor: colors.surfaceAccent },
+                      styles.stepper,
+                      {
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: colors.border,
+                      },
                     ]}
                   >
-                    <Ionicons
-                      name={item.location?.icon_name || 'cube-outline'}
-                      size={18}
-                      color={colors.primary}
-                    />
+                    <Pressable
+                      onPress={() => handleStep(item, -1)}
+                      style={styles.stepBtn}
+                      accessibilityLabel="Decrease quantity"
+                    >
+                      <Ionicons name="remove" size={14} color={colors.text} />
+                    </Pressable>
+                    <Text style={[styles.qtyText, { color: colors.text }]}>
+                      {item.quantity}
+                    </Text>
+                    <Pressable
+                      onPress={() => handleStep(item, 1)}
+                      style={styles.stepBtn}
+                      accessibilityLabel="Increase quantity"
+                    >
+                      <Ionicons name="add" size={14} color={colors.text} />
+                    </Pressable>
                   </View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.itemName, { color: colors.text }]}>
-                    {item.product?.name}
-                  </Text>
-                  <Text style={[styles.itemBrand, { color: colors.textSecondary }]}>
-                    {[item.product?.brand, !location && item.location?.name]
-                      .filter(Boolean)
-                      .join(' · ') || 'Pantry item'}
-                  </Text>
-                </View>
-                <StatusBadge
-                  status={item.status}
-                  label={formatRelativeExpiry(item.expiry_date)}
-                  compact
-                />
-              </View>
-
-              <View style={styles.cardBottom}>
-                <View style={styles.dateRow}>
-                  <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
-                  <Text style={[styles.dateText, { color: colors.textSecondary }]}>
-                    {formatDisplayDate(item.expiry_date, settings.dateFormat)}
-                  </Text>
-                </View>
-
-                {/* Inline Quantity Stepper */}
-                <View
-                  style={[
-                    styles.stepper,
-                    { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                  ]}
-                >
-                  <Pressable
-                    onPress={() => handleStep(item, -1)}
-                    style={styles.stepBtn}
-                    accessibilityLabel="Decrease quantity"
-                  >
-                    <Ionicons name="remove" size={16} color={colors.primary} />
-                  </Pressable>
-                  <Text style={[styles.qtyText, { color: colors.text }]}>
-                    {item.quantity} {item.unit}
-                  </Text>
-                  <Pressable
-                    onPress={() => handleStep(item, 1)}
-                    style={styles.stepBtn}
-                    accessibilityLabel="Increase quantity"
-                  >
-                    <Ionicons name="add" size={16} color={colors.primary} />
-                  </Pressable>
                 </View>
               </View>
             </Pressable>
@@ -255,53 +250,34 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
+  listContent: {
+    paddingHorizontal: 18,
     paddingTop: 14,
-    paddingBottom: 10,
+    paddingBottom: 92,
   },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  editorialHeader: {
+    marginBottom: 14,
+    position: 'relative',
+    paddingRight: 52,
+  },
+  headerLeaf: {
+    position: 'absolute',
+    right: -12,
+    top: -16,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 18,
+    letterSpacing: 1.8,
   },
   subtitle: {
     fontSize: 12,
-    marginTop: 1,
-  },
-  controls: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 10,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    padding: 0,
+    lineHeight: 17,
+    marginTop: 5,
   },
   filterRow: {
     flexDirection: 'row',
     gap: 8,
+    marginBottom: 12,
   },
   filterChip: {
     paddingHorizontal: 12,
@@ -310,96 +286,97 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   filterText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
-  listContent: {
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 110,
-  },
-  itemCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 14,
-    marginBottom: 12,
-  },
-  cardTop: {
+  searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginBottom: 12,
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 14,
   },
-  thumb: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    padding: 0,
   },
-  thumbPlaceholder: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+  itemCard: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 10,
+    marginBottom: 11,
   },
-  itemName: {
-    fontSize: 16,
-    fontWeight: '700',
+  productPhoto: {
+    width: 68,
+    height: 68,
+    borderRadius: 11,
   },
-  itemBrand: {
-    fontSize: 12,
-    marginTop: 2,
+  cardBody: {
+    flex: 1,
   },
-  cardBottom: {
+  cardTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  dateRow: {
+  itemName: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    flex: 1,
+  },
+  itemBrand: {
+    fontSize: 11,
+    marginTop: 3,
+    marginBottom: 8,
+  },
+  cardBottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  dateText: {
-    fontSize: 12,
-    fontWeight: '600',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: 6,
     borderWidth: 1,
-    paddingHorizontal: 4,
-    paddingVertical: 2,
+    paddingHorizontal: 2,
   },
   stepBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   qtyText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
   },
   emptyState: {
     alignItems: 'center',
-    padding: 32,
-    borderRadius: 20,
+    padding: 28,
+    borderRadius: 16,
     borderWidth: 1,
-    marginTop: 12,
+    marginTop: 8,
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    marginTop: 10,
+    marginTop: 8,
   },
   emptyDesc: {
-    fontSize: 13,
+    fontSize: 12,
     textAlign: 'center',
     marginTop: 4,
-    lineHeight: 18,
+    lineHeight: 17,
   },
 });

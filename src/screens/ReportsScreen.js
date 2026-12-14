@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
-import { WaveDivider } from '../components/WaveDivider';
+import { BrandHeader } from '../components/BrandHeader';
 import { StatusBadge } from '../components/StatusBadge';
 import { DonutChart, MonthlyTrendChart } from '../components/ReportCharts';
 import { exportReportCSV, exportReportPDF } from '../services/reportExport';
@@ -83,16 +83,14 @@ export function ReportsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.header}>
-        <View>
-          <Text style={[styles.title, { color: colors.text }]}>Reports & Impact</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Consumption ratio, trends & exports
-          </Text>
-        </View>
-      </View>
+      <BrandHeader />
 
-      <WaveDivider />
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.text }]}>REPORTS &amp; IMPACT</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          Consumption ratio, trends &amp; exports
+        </Text>
+      </View>
 
       {Boolean(exportNotice) && (
         <View
@@ -364,11 +362,12 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 20,
     paddingTop: 14,
-    paddingBottom: 10,
+    paddingBottom: 6,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 17,
+    fontWeight: '600',
+    letterSpacing: 1.8,
   },
   subtitle: {
     fontSize: 12,

@@ -13,8 +13,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
-import { WaveDivider } from '../components/WaveDivider';
+import { BrandHeader } from '../components/BrandHeader';
 import { StatusBadge } from '../components/StatusBadge';
+import { getItemImageSource } from '../assets/media';
 import { pickProductPhoto, takeProductPhoto } from '../utils/photoPicker';
 import {
   addDaysToDate,
@@ -95,41 +96,22 @@ export function ProductDetailScreen({ item, onBack }) {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Top Bar */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={[
-            styles.backBtn,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Ionicons name="arrow-back" size={18} color={colors.text} />
-        </Pressable>
-
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
-            Product Details
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Edit batch, move zone, or log outcome
-          </Text>
-        </View>
-
-        <StatusBadge
-          status={liveStatus}
-          label={formatRelativeExpiry(expiryDate)}
-          compact
-        />
-      </View>
-
-      <WaveDivider />
+      <BrandHeader onBack={onBack} />
 
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        <View style={styles.topStatusRow}>
+          <Text style={[styles.title, { color: colors.text }]}>PRODUCT DETAILS</Text>
+          <StatusBadge
+            status={liveStatus}
+            label={formatRelativeExpiry(expiryDate)}
+            compact
+          />
+        </View>
+
         {/* Hero Image + Photo Controls */}
         <View
           style={[
@@ -137,18 +119,13 @@ export function ProductDetailScreen({ item, onBack }) {
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          {imagePath ? (
-            <Image source={{ uri: imagePath }} style={styles.heroImage} />
-          ) : (
-            <View
-              style={[
-                styles.heroPlaceholder,
-                { backgroundColor: colors.surfaceAccent },
-              ]}
-            >
-              <Ionicons name="cube-outline" size={34} color={colors.primary} />
-            </View>
-          )}
+          <Image
+            source={
+              imagePath ? { uri: imagePath } : getItemImageSource(item)
+            }
+            style={styles.heroImage}
+            resizeMode="cover"
+          />
 
           <View style={styles.heroRight}>
             <Text style={[styles.heroTitle, { color: colors.text }]} numberOfLines={2}>
@@ -499,9 +476,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  topStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
   title: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 1.5,
   },
   subtitle: {
     fontSize: 11,

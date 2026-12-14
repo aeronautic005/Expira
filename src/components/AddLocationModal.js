@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -8,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AppModal } from './AppModal';
 import { useTheme } from '../theme/ThemeContext';
 
 const ICON_CHOICES = [
@@ -36,8 +36,9 @@ export function AddLocationModal({ visible, onClose, onSave }) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible={visible} transparent animationType="fade" onRequestClose={onClose} zIndex={110}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View
           style={[
             styles.card,
@@ -113,7 +114,7 @@ export function AddLocationModal({ visible, onClose, onSave }) {
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

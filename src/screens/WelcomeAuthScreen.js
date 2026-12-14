@@ -12,6 +12,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { BotanicalWatermark } from '../components/BotanicalWatermark';
+
+const SERIF = Platform.select({
+  ios: 'Georgia',
+  android: 'serif',
+  default: 'Georgia, Times New Roman, serif',
+});
 
 export function WelcomeAuthScreen() {
   const { colors, isDark, setPreference } = useTheme();
@@ -43,347 +50,383 @@ export function WelcomeAuthScreen() {
     }
   };
 
-  return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.primary }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      {/* Top Dusty-Blue Hero Header (inspired by reference onboarding) */}
-      <View style={styles.hero}>
+  // Full-bleed MOYA-inspired Deep Forest Olive Splash Screen
+  if (mode === 'welcome') {
+    const splashBg = isDark ? '#161913' : '#3B4431';
+    const splashInk = '#EFE9DF';
+    const splashSub = 'rgba(239, 233, 223, 0.72)';
+
+    return (
+      <View style={[styles.splashContainer, { backgroundColor: splashBg }]}>
         <Pressable
           onPress={() => setPreference(isDark ? 'light' : 'dark')}
-          style={[styles.themeBtn, { backgroundColor: 'rgba(255,255,255,0.16)' }]}
+          style={[styles.themeBtn, { borderColor: 'rgba(239, 233, 223, 0.25)' }]}
           accessibilityLabel="Toggle theme"
         >
           <Ionicons
             name={isDark ? 'sunny-outline' : 'moon-outline'}
             size={18}
-            color={colors.textOnPrimary}
+            color={splashInk}
           />
         </Pressable>
 
-        <View style={styles.brandBadge}>
-          <Ionicons name="leaf" size={32} color={colors.primary} />
-        </View>
-        <Text style={[styles.brandTitle, { color: colors.textOnPrimary }]}>Expira</Text>
-        <Text style={[styles.brandTagline, { color: colors.textOnPrimary }]}>
-          Keep your pantry fresh, waste less every week.
-        </Text>
-      </View>
+        {/* Subtle Botanical Watermark on right */}
+        <BotanicalWatermark
+          color="#EFE9DF"
+          opacity={0.12}
+          size={210}
+          style={styles.splashLeaf}
+        />
 
-      {/* Cozy Cream Rounded Bottom Sheet */}
+        {/* Centered Editorial Serif Brand Mark */}
+        <View style={styles.splashCenter}>
+          <Text style={[styles.splashWordmark, { color: splashInk, fontFamily: SERIF }]}>
+            EXPIRA
+          </Text>
+          <Text style={[styles.splashSubmark, { color: splashSub }]}>
+            PANTRY &amp; FRESHNESS
+          </Text>
+          <View style={[styles.thinRule, { backgroundColor: 'rgba(239, 233, 223, 0.28)' }]} />
+        </View>
+
+        {/* Bottom Editorial Copy & Actions */}
+        <View style={styles.splashBottom}>
+          <Text style={[styles.splashMotto, { color: splashSub }]}>
+            MINDFUL PANTRY.{'\n'}ZERO WASTE MOMENTS.
+          </Text>
+
+          <Pressable
+            onPress={() => continueAsGuest('My Pantry')}
+            style={({ pressed }) => [
+              styles.splashPrimaryBtn,
+              { backgroundColor: '#EFE9DF' },
+              pressed && { opacity: 0.9 },
+            ]}
+          >
+            <Text style={[styles.splashPrimaryText, { color: '#23261E' }]}>
+              ENTER PANTRY (OFFLINE)
+            </Text>
+            <Ionicons name="arrow-forward" size={16} color="#23261E" />
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              setAuthError('');
+              setMode('login');
+            }}
+            style={({ pressed }) => [
+              styles.splashOutlineBtn,
+              { borderColor: 'rgba(239, 233, 223, 0.42)' },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <Ionicons name="cloud-outline" size={16} color={splashInk} />
+            <Text style={[styles.splashOutlineText, { color: splashInk }]}>
+              SIGN IN TO SYNC
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.authContainer, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <BotanicalWatermark
+        color={colors.primary}
+        opacity={0.1}
+        size={150}
+        style={styles.authLeaf}
+      />
+
       <ScrollView
-        style={[styles.sheet, { backgroundColor: colors.background }]}
-        contentContainerStyle={styles.sheetContent}
+        contentContainerStyle={styles.authContent}
         keyboardShouldPersistTaps="handled"
       >
-        {mode === 'welcome' ? (
-          <>
-            <Text style={[styles.sheetTitle, { color: colors.text }]}>
-              Let's get your shelves organized
-            </Text>
-            <Text style={[styles.sheetDesc, { color: colors.textSecondary }]}>
-              Track expiry dates by storage zone, get timely reminders, and sync across your devices.
-            </Text>
+        <Pressable
+          onPress={() => {
+            setAuthError('');
+            setMode('welcome');
+          }}
+          style={[styles.backBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+        >
+          <Ionicons name="arrow-back" size={18} color={colors.text} />
+        </Pressable>
 
-            <Pressable
-              onPress={() => continueAsGuest(name || 'My Pantry')}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                { backgroundColor: colors.primary },
-                pressed && { opacity: 0.9 },
-              ]}
-            >
-              <Text style={[styles.primaryBtnText, { color: colors.textOnPrimary }]}>
-                Let's Get Started (Offline)
-              </Text>
-              <Ionicons name="arrow-forward" size={18} color={colors.textOnPrimary} />
-            </Pressable>
+        <Text style={[styles.authWordmark, { color: colors.text, fontFamily: SERIF }]}>
+          EXPIRA
+        </Text>
+        <Text style={[styles.authTitle, { color: colors.text, fontFamily: SERIF }]}>
+          {mode === 'login' ? 'Welcome back.' : 'Create your pantry account.'}
+        </Text>
+        <Text style={[styles.authDesc, { color: colors.textSecondary }]}>
+          {isCloudAvailable
+            ? 'Sync your shelves, expiry alerts, and waste reports across all devices.'
+            : 'Supabase keys are not in .env yet — you can continue offline anytime.'}
+        </Text>
 
-            <Pressable
-              onPress={() => {
-                setAuthError('');
-                setMode('login');
-              }}
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <Ionicons name="cloud-outline" size={18} color={colors.primary} />
-              <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
-                Sign In / Sync Account
-              </Text>
-            </Pressable>
-
-            <View style={[styles.infoPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Ionicons
-                name={isCloudAvailable ? 'checkmark-circle-outline' : 'information-circle-outline'}
-                size={16}
-                color={colors.primary}
-              />
-              <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-                {isCloudAvailable
-                  ? 'Supabase Cloud Sync is connected and ready.'
-                  : 'Works offline immediately. Add Supabase keys to .env anytime to sync across devices.'}
-              </Text>
-            </View>
-          </>
-        ) : (
-          <>
-            <View style={styles.authHeader}>
-              <Pressable
-                onPress={() => {
-                  setAuthError('');
-                  setMode('welcome');
-                }}
-                style={[styles.backCircle, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <Ionicons name="arrow-back" size={18} color={colors.text} />
-              </Pressable>
-              <Text style={[styles.sheetTitle, { color: colors.text, marginBottom: 0 }]}>
-                {mode === 'login' ? 'Welcome back' : 'Create account'}
-              </Text>
-            </View>
-
-            {mode === 'signup' && (
-              <TextInput
-                value={name}
-                onChangeText={setName}
-                placeholder="Your name"
-                placeholderTextColor={colors.textMuted}
-                style={[
-                  styles.input,
-                  { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                ]}
-              />
-            )}
-
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="Email address"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              style={[
-                styles.input,
-                { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-              ]}
-            />
-
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Password"
-              placeholderTextColor={colors.textMuted}
-              secureTextEntry
-              style={[
-                styles.input,
-                { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-              ]}
-            />
-
-            {Boolean(authError) && (
-              <View
-                style={[
-                  styles.errorBox,
-                  { backgroundColor: colors.statusExpiredBg, borderColor: colors.statusExpiredBorder },
-                ]}
-              >
-                <Text style={[styles.errorText, { color: colors.statusExpired }]}>{authError}</Text>
-              </View>
-            )}
-
-            <Pressable
-              onPress={handleSubmit}
-              disabled={submitting}
-              style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-            >
-              <Text style={[styles.primaryBtnText, { color: colors.textOnPrimary }]}>
-                {submitting
-                  ? 'Please wait...'
-                  : mode === 'login'
-                  ? 'Sign In'
-                  : 'Create Account'}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                setAuthError('');
-                setMode(mode === 'login' ? 'signup' : 'login');
-              }}
-              style={styles.switchLink}
-            >
-              <Text style={[styles.switchLinkText, { color: colors.primary }]}>
-                {mode === 'login'
-                  ? "Don't have an account? Sign Up"
-                  : 'Already have an account? Sign In'}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => continueAsGuest(name || 'My Pantry')}
-              style={styles.switchLink}
-            >
-              <Text style={[styles.offlineLink, { color: colors.textSecondary }]}>
-                Or continue offline without an account
-              </Text>
-            </Pressable>
-          </>
+        {mode === 'signup' && (
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="Your name"
+            placeholderTextColor={colors.textMuted}
+            style={[
+              styles.input,
+              {
+                color: colors.text,
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.border,
+              },
+            ]}
+          />
         )}
+
+        <TextInput
+          value={email}
+          onChangeText={setEmail}
+          placeholder="Email address"
+          placeholderTextColor={colors.textMuted}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          style={[
+            styles.input,
+            {
+              color: colors.text,
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.border,
+            },
+          ]}
+        />
+
+        <TextInput
+          value={password}
+          onChangeText={setPassword}
+          placeholder="Password"
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry
+          style={[
+            styles.input,
+            {
+              color: colors.text,
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.border,
+            },
+          ]}
+        />
+
+        {Boolean(authError) && (
+          <View
+            style={[
+              styles.errorBox,
+              {
+                backgroundColor: colors.statusExpiredBg,
+                borderColor: colors.statusExpiredBorder,
+              },
+            ]}
+          >
+            <Text style={[styles.errorText, { color: colors.statusExpired }]}>
+              {authError}
+            </Text>
+          </View>
+        )}
+
+        <Pressable
+          onPress={handleSubmit}
+          disabled={submitting}
+          style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+        >
+          <Text style={[styles.primaryBtnText, { color: colors.textOnPrimary }]}>
+            {submitting
+              ? 'PLEASE WAIT...'
+              : mode === 'login'
+              ? 'SIGN IN'
+              : 'CREATE ACCOUNT'}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            setAuthError('');
+            setMode(mode === 'login' ? 'signup' : 'login');
+          }}
+          style={styles.switchLink}
+        >
+          <Text style={[styles.switchLinkText, { color: colors.primary }]}>
+            {mode === 'login'
+              ? "Don't have an account? Sign Up"
+              : 'Already have an account? Sign In'}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => continueAsGuest(name || 'My Pantry')}
+          style={styles.switchLink}
+        >
+          <Text style={[styles.offlineLink, { color: colors.textSecondary }]}>
+            Continue offline without an account
+          </Text>
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  splashContainer: {
     flex: 1,
-  },
-  hero: {
-    paddingTop: 42,
-    paddingBottom: 28,
-    paddingHorizontal: 24,
-    alignItems: 'center',
+    paddingHorizontal: 26,
+    paddingTop: 22,
+    paddingBottom: 34,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
   },
   themeBtn: {
+    alignSelf: 'flex-end',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  splashLeaf: {
     position: 'absolute',
-    top: 16,
-    right: 18,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    right: -28,
+    bottom: 130,
+  },
+  splashCenter: {
     alignItems: 'center',
-    justifyContent: 'center',
+    marginTop: -24,
   },
-  brandBadge: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#FCFBF2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 12,
+  splashWordmark: {
+    fontSize: 40,
+    fontWeight: '400',
+    letterSpacing: 9,
   },
-  brandTitle: {
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: -0.5,
+  splashSubmark: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    letterSpacing: 3.6,
+    marginTop: 10,
   },
-  brandTagline: {
-    fontSize: 14,
-    opacity: 0.9,
-    textAlign: 'center',
-    marginTop: 6,
-    maxWidth: 260,
+  thinRule: {
+    width: 44,
+    height: 1,
+    marginTop: 18,
   },
-  sheet: {
-    flex: 1,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+  splashBottom: {
+    gap: 12,
   },
-  sheetContent: {
-    padding: 24,
-    paddingBottom: 40,
-  },
-  sheetTitle: {
-    fontSize: 21,
-    fontWeight: '700',
+  splashMotto: {
+    fontSize: 11,
+    letterSpacing: 2,
+    lineHeight: 18,
     marginBottom: 8,
   },
-  sheetDesc: {
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 22,
-  },
-  authHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 18,
-  },
-  backCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    marginBottom: 12,
-  },
-  primaryBtn: {
+  splashPrimaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 15,
-    borderRadius: 16,
-    marginBottom: 12,
+    borderRadius: 10,
   },
-  primaryBtnText: {
-    fontSize: 15,
+  splashPrimaryText: {
+    fontSize: 12,
     fontWeight: '700',
+    letterSpacing: 1.6,
   },
-  secondaryBtn: {
+  splashOutlineBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 18,
-  },
-  secondaryBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  infoPill: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    padding: 12,
-    borderRadius: 14,
+    borderRadius: 10,
     borderWidth: 1,
   },
-  infoText: {
-    flex: 1,
+  splashOutlineText: {
     fontSize: 12,
-    lineHeight: 17,
+    fontWeight: '600',
+    letterSpacing: 1.6,
+  },
+  authContainer: {
+    flex: 1,
+  },
+  authLeaf: {
+    position: 'absolute',
+    right: -18,
+    top: 28,
+  },
+  authContent: {
+    padding: 24,
+    paddingTop: 20,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  authWordmark: {
+    fontSize: 16,
+    letterSpacing: 4,
+    marginBottom: 14,
+  },
+  authTitle: {
+    fontSize: 26,
+    marginBottom: 8,
+  },
+  authDesc: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 22,
+  },
+  input: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    fontSize: 14,
+    marginBottom: 12,
+  },
+  primaryBtn: {
+    paddingVertical: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  primaryBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.6,
   },
   errorBox: {
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
     marginBottom: 12,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: '500',
   },
   switchLink: {
     alignItems: 'center',
     paddingVertical: 8,
   },
   switchLinkText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
   },
   offlineLink: {
-    fontSize: 13,
+    fontSize: 12,
   },
 });

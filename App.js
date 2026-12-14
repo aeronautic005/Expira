@@ -56,6 +56,7 @@ function ExpiraShell() {
               <DashboardScreen
                 onOpenLocation={(loc) => setSelectedLocation(loc)}
                 onOpenExpiring={() => setActiveTab('expiring')}
+                onOpenReports={() => setActiveTab('reports')}
                 onSelectItem={(item) => setSelectedItem(item)}
               />
             ) : activeTab === 'expiring' ? (
