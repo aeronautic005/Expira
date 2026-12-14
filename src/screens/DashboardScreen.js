@@ -210,6 +210,7 @@ export function DashboardScreen({
             <View style={styles.zonesGrid}>
               {locations.map((loc) => {
                 const stat = locationStats[loc.id] || { total: 0, expired: 0, soon: 0 };
+                const zoneImg = getZoneImageSource(loc);
                 return (
                   <Pressable
                     key={loc.id}
@@ -225,11 +226,26 @@ export function DashboardScreen({
                         { borderColor: colors.border, backgroundColor: colors.surface },
                       ]}
                     >
-                      <Image
-                        source={getZoneImageSource(loc)}
-                        style={styles.circlePhoto}
-                        resizeMode="cover"
-                      />
+                      {zoneImg ? (
+                        <Image
+                          source={zoneImg}
+                          style={styles.circlePhoto}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View
+                          style={[
+                            styles.circleIconFallback,
+                            { backgroundColor: colors.surfaceAccent },
+                          ]}
+                        >
+                          <Ionicons
+                            name={loc.icon_name || 'cube-outline'}
+                            size={24}
+                            color={colors.primary}
+                          />
+                        </View>
+                      )}
                       {(stat.expired > 0 || stat.soon > 0) && (
                         <View
                           style={[
@@ -289,6 +305,7 @@ export function DashboardScreen({
             >
               {locations.map((loc) => {
                 const stat = locationStats[loc.id] || { total: 0, expired: 0, soon: 0 };
+                const zoneImg = getZoneImageSource(loc);
                 return (
                   <Pressable
                     key={loc.id}
@@ -304,11 +321,26 @@ export function DashboardScreen({
                         { borderColor: colors.border, backgroundColor: colors.surface },
                       ]}
                     >
-                      <Image
-                        source={getZoneImageSource(loc)}
-                        style={styles.circlePhoto}
-                        resizeMode="cover"
-                      />
+                      {zoneImg ? (
+                        <Image
+                          source={zoneImg}
+                          style={styles.circlePhoto}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View
+                          style={[
+                            styles.circleIconFallback,
+                            { backgroundColor: colors.surfaceAccent },
+                          ]}
+                        >
+                          <Ionicons
+                            name={loc.icon_name || 'cube-outline'}
+                            size={24}
+                            color={colors.primary}
+                          />
+                        </View>
+                      )}
                       {(stat.expired > 0 || stat.soon > 0) && (
                         <View
                           style={[
@@ -576,6 +608,13 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 31,
+  },
+  circleIconFallback: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 31,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   zoneStatusDot: {
     position: 'absolute',

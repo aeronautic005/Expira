@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS public.storage_locations (
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     icon_name TEXT NOT NULL DEFAULT 'cube-outline',
+    image_path TEXT,
     sort_order INTEGER NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     deleted_at TIMESTAMPTZ

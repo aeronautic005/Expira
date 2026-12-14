@@ -129,6 +129,7 @@ async function getSqliteDb() {
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       icon_name TEXT NOT NULL,
+      image_path TEXT,
       sort_order INTEGER DEFAULT 0,
       updated_at TEXT NOT NULL,
       deleted_at TEXT,
@@ -283,7 +284,7 @@ export async function loadAllData() {
   return { locations, products, items, logs };
 }
 
-export async function createLocation({ name, icon_name = 'cube-outline' }) {
+export async function createLocation({ name, icon_name = 'cube-outline', image_path = null }) {
   const nowIso = new Date().toISOString();
   const id = `loc-${generateId()}`;
 
@@ -294,6 +295,7 @@ export async function createLocation({ name, icon_name = 'cube-outline' }) {
       id,
       name: name.trim(),
       icon_name,
+      image_path,
       sort_order,
       updated_at: nowIso,
       deleted_at: null,
@@ -305,21 +307,27 @@ export async function createLocation({ name, icon_name = 'cube-outline' }) {
   }
 
   const db = await getSqliteDb();
+  try {
+    await db.execAsync('ALTER TABLE storage_locations ADD COLUMN image_path TEXT;');
+  } catch {
+    // Column already exists
+  }
   const row = await db.getFirstAsync('SELECT MAX(sort_order) as maxOrder FROM storage_locations');
   const sort_order = (row?.maxOrder ?? -1) + 1;
   const record = {
     id,
     name: name.trim(),
     icon_name,
+    image_path,
     sort_order,
     updated_at: nowIso,
     deleted_at: null,
     sync_status: 'pending',
   };
   await db.runAsync(
-    `INSERT INTO storage_locations (id, name, icon_name, sort_order, updated_at, deleted_at, sync_status)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [record.id, record.name, record.icon_name, record.sort_order, record.updated_at, null, 'pending']
+    `INSERT INTO storage_locations (id, name, icon_name, image_path, sort_order, updated_at, deleted_at, sync_status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [record.id, record.name, record.icon_name, record.image_path, record.sort_order, record.updated_at, null, 'pending']
   );
   return record;
 }
