@@ -46,6 +46,7 @@ export function DashboardScreen({
 
   const [query, setQuery] = useState('');
   const [showAddZone, setShowAddZone] = useState(false);
+  const [showAllZones, setShowAllZones] = useState(false);
 
   const locationStats = useMemo(() => {
     const map = {};
@@ -172,66 +173,127 @@ export function DashboardScreen({
             <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
               Storage Zones
             </Text>
-            <Pressable onPress={() => setShowAddZone(true)}>
-              <Text style={[styles.sectionAction, { color: colors.primary }]}>
-                + Add Zone
-              </Text>
-            </Pressable>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.zonesScroll}
-          >
-            {locations.map((loc) => {
-              const stat = locationStats[loc.id] || { total: 0, expired: 0, soon: 0 };
-              return (
-                <Pressable
-                  key={loc.id}
-                  onPress={() => onOpenLocation(loc)}
-                  style={({ pressed }) => [
-                    styles.zoneCircleItem,
-                    pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.circleFrame,
-                      { borderColor: colors.border, backgroundColor: colors.surface },
-                    ]}
-                  >
-                    <Image
-                      source={getZoneImageSource(loc)}
-                      style={styles.circlePhoto}
-                      resizeMode="cover"
-                    />
-                    {(stat.expired > 0 || stat.soon > 0) && (
-                      <View
-                        style={[
-                          styles.zoneStatusDot,
-                          {
-                            backgroundColor:
-                              stat.expired > 0 ? colors.statusExpired : colors.statusSoon,
-                            borderColor: colors.background,
-                          },
-                        ]}
-                      />
-                    )}
-                  </View>
-                  <Text
-                    style={[typeScale.zoneTitle, styles.zoneLabel, { color: colors.text }]}
-                    numberOfLines={1}
-                  >
-                    {loc.name}
-                  </Text>
-                  <Text style={[styles.zoneCount, { color: colors.textMuted }]}>
-                    {stat.total} {stat.total === 1 ? 'item' : 'items'}
+            <View style={styles.sectionActions}>
+              {locations.length > 4 && (
+                <Pressable onPress={() => setShowAllZones((prev) => !prev)}>
+                  <Text style={[styles.sectionAction, { color: colors.textSecondary, textDecorationLine: 'underline' }]}>
+                    {showAllZones ? 'Show Less' : 'View All'}
                   </Text>
                 </Pressable>
-              );
-            })}
-          </ScrollView>
+              )}
+              <Pressable onPress={() => setShowAddZone(true)}>
+                <Text style={[styles.sectionAction, { color: colors.primary }]}>
+                  + Add
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          {showAllZones ? (
+            <View style={styles.zonesGrid}>
+              {locations.map((loc) => {
+                const stat = locationStats[loc.id] || { total: 0, expired: 0, soon: 0 };
+                return (
+                  <Pressable
+                    key={loc.id}
+                    onPress={() => onOpenLocation(loc)}
+                    style={({ pressed }) => [
+                      styles.zoneGridItem,
+                      pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.circleFrame,
+                        { borderColor: colors.border, backgroundColor: colors.surface },
+                      ]}
+                    >
+                      <Image
+                        source={getZoneImageSource(loc)}
+                        style={styles.circlePhoto}
+                        resizeMode="cover"
+                      />
+                      {(stat.expired > 0 || stat.soon > 0) && (
+                        <View
+                          style={[
+                            styles.zoneStatusDot,
+                            {
+                              backgroundColor:
+                                stat.expired > 0 ? colors.statusExpired : colors.statusSoon,
+                              borderColor: colors.background,
+                            },
+                          ]}
+                        />
+                      )}
+                    </View>
+                    <Text
+                      style={[typeScale.zoneTitle, styles.zoneLabel, { color: colors.text }]}
+                      numberOfLines={1}
+                    >
+                      {loc.name}
+                    </Text>
+                    <Text style={[styles.zoneCount, { color: colors.textMuted }]}>
+                      {stat.total} {stat.total === 1 ? 'item' : 'items'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.zonesScroll}
+            >
+              {locations.map((loc) => {
+                const stat = locationStats[loc.id] || { total: 0, expired: 0, soon: 0 };
+                return (
+                  <Pressable
+                    key={loc.id}
+                    onPress={() => onOpenLocation(loc)}
+                    style={({ pressed }) => [
+                      styles.zoneCircleItem,
+                      pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.circleFrame,
+                        { borderColor: colors.border, backgroundColor: colors.surface },
+                      ]}
+                    >
+                      <Image
+                        source={getZoneImageSource(loc)}
+                        style={styles.circlePhoto}
+                        resizeMode="cover"
+                      />
+                      {(stat.expired > 0 || stat.soon > 0) && (
+                        <View
+                          style={[
+                            styles.zoneStatusDot,
+                            {
+                              backgroundColor:
+                                stat.expired > 0 ? colors.statusExpired : colors.statusSoon,
+                              borderColor: colors.background,
+                            },
+                          ]}
+                        />
+                      )}
+                    </View>
+                    <Text
+                      style={[typeScale.zoneTitle, styles.zoneLabel, { color: colors.text }]}
+                      numberOfLines={1}
+                    >
+                      {loc.name}
+                    </Text>
+                    <Text style={[styles.zoneCount, { color: colors.textMuted }]}>
+                      {stat.total} {stat.total === 1 ? 'item' : 'items'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
         </View>
 
         {/* 4. Quick Global Search */}
@@ -397,9 +459,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  sectionActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
   zonesScroll: {
     paddingBottom: 4,
     gap: 14,
+  },
+  zonesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 16,
+  },
+  zoneGridItem: {
+    width: '33.33%',
+    alignItems: 'center',
   },
   zoneCircleItem: {
     width: 76,
