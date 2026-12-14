@@ -7,7 +7,7 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "backgroundColor": "#FCFBF2"
+      "backgroundColor": "#E5DAC9"
     },
     "ios": {
       "supportsTablet": true,

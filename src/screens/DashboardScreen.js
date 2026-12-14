@@ -124,7 +124,7 @@ export function DashboardScreen({
                 {
                   backgroundColor: isDark
                     ? 'rgba(22, 25, 19, 0.72)'
-                    : 'rgba(235, 227, 214, 0.76)',
+                    : 'rgba(219, 206, 188, 0.80)',
                 },
               ]}
             >

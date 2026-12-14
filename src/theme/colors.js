@@ -5,55 +5,55 @@
 
 export const lightColors = {
   mode: 'light',
-  // Core Surfaces
-  background: '#F2ECE1',          // Warm sand / linen canvas
-  surface: '#E8E0D2',             // Soft warm stone card
-  surfaceElevated: '#F9F5EE',     // Crisp cream for inputs & sheets
-  surfaceAccent: '#E1D9C9',       // Deeper warm travertine highlight
-  surfaceAccentStrong: '#D5CBB8', // Richer linen panel
+  // Core Surfaces (Richer, deeper warm oat-sand & linen matching MOYA reference)
+  background: '#E5DAC9',          // Rich warm oat-sand canvas
+  surface: '#D9CCBA',             // Deeper warm taupe-stone card
+  surfaceElevated: '#EDE4D5',     // Soft warm parchment for inputs & sheets (never stark white)
+  surfaceAccent: '#D2C3AE',       // Warm travertine highlight
+  surfaceAccentStrong: '#C5B49D', // Deeper sand panel
 
   // Brand Accents (Deep Forest Matcha Olive)
   primary: '#3B4431',             // Deep forest olive
   primaryPressed: '#2E3626',
-  primarySoft: '#DDE3D5',         // Pale sage tint
+  primarySoft: '#CFD4C4',         // Muted sage-sand tint
   secondary: '#6B785A',           // Muted sage olive
 
   // Typography
   text: '#23261E',                // Deep espresso olive ink
-  textSecondary: '#656359',       // Warm stone gray
-  textMuted: '#928E82',           // Soft muted linen ink
-  textOnPrimary: '#F4EFE6',       // Warm cream text on forest olive
+  textSecondary: '#5B594F',       // Warm stone gray
+  textMuted: '#837F73',           // Muted linen ink
+  textOnPrimary: '#ECE3D5',       // Warm sand-cream text on forest olive
 
   // Borders & Dividers
-  border: '#D9D0C1',              // Hairline warm sand border
-  borderStrong: '#C5B9A5',
-  waveStroke: '#D0C6B4',
+  border: '#CBBCA8',              // Subtle warm sand hairline
+  borderStrong: '#B7A791',
+  waveStroke: '#C1B29D',
 
   // Full-Width Forest Olive Bottom Navigation Bar
   dockBg: '#3B4431',              // Deep forest olive bar
   dockIcon: '#B9C0B0',            // Soft sage-cream inactive
-  dockIconActive: '#F5F0E6',      // Warm cream active
+  dockIconActive: '#ECE3D5',      // Warm sand-cream active
   fabBg: '#4E5B40',               // Elevated moss button
-  fabIcon: '#F5F0E6',
-  fabBorder: '#F2ECE1',
+  fabIcon: '#ECE3D5',
+  fabBorder: '#E5DAC9',
 
   // Harmonized Organic Status Badges
-  statusExpired: '#B04A3A',       // Muted terracotta rust
-  statusExpiredBg: '#F4E1DD',
-  statusExpiredBorder: '#E3BEB6',
+  statusExpired: '#A94435',       // Muted terracotta rust
+  statusExpiredBg: '#EAD2CB',
+  statusExpiredBorder: '#D5AEA4',
 
-  statusSoon: '#A87420',          // Warm ochre honey
-  statusSoonBg: '#F4EBD6',
-  statusSoonBorder: '#E3CF9E',
+  statusSoon: '#9C6B1C',          // Warm ochre honey
+  statusSoonBg: '#EAE0C6',
+  statusSoonBorder: '#D5C192',
 
-  statusValid: '#46613E',         // Forest sage
-  statusValidBg: '#E1EADC',
-  statusValidBorder: '#BFD3B5',
+  statusValid: '#3F5A38',         // Forest sage
+  statusValidBg: '#D3DEC9',
+  statusValidBorder: '#B1C4A5',
 
   // Misc
   shadow: '#23261E',
-  overlay: 'rgba(28, 32, 23, 0.48)',
-  desktopBackdrop: '#DDD2C2',     // Warm sand studio backdrop for PhoneFrame
+  overlay: 'rgba(26, 30, 21, 0.52)',
+  desktopBackdrop: '#D3C3AE',     // Rich warm sand studio backdrop for PhoneFrame
 };
 
 export const darkColors = {
