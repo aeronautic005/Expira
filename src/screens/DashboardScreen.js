@@ -173,20 +173,18 @@ export function DashboardScreen({
             <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
               Storage Zones
             </Text>
-            <View style={styles.sectionActions}>
-              {locations.length > 4 && (
-                <Pressable onPress={() => setShowAllZones((prev) => !prev)}>
-                  <Text style={[styles.sectionAction, { color: colors.textSecondary, textDecorationLine: 'underline' }]}>
-                    {showAllZones ? 'Show Less' : 'View All'}
-                  </Text>
-                </Pressable>
-              )}
-              <Pressable onPress={() => setShowAddZone(true)}>
-                <Text style={[styles.sectionAction, { color: colors.primary }]}>
-                  + Add
+            {locations.length > 3 && (
+              <Pressable onPress={() => setShowAllZones((prev) => !prev)}>
+                <Text
+                  style={[
+                    styles.sectionAction,
+                    { color: colors.textSecondary, textDecorationLine: 'underline' },
+                  ]}
+                >
+                  {showAllZones ? 'Show Less' : 'View All'}
                 </Text>
               </Pressable>
-            </View>
+            )}
           </View>
 
           {showAllZones ? (
@@ -238,6 +236,31 @@ export function DashboardScreen({
                   </Pressable>
                 );
               })}
+
+              {/* Circular "+ Add Zone" tile at the end of the grid */}
+              <Pressable
+                onPress={() => setShowAddZone(true)}
+                style={({ pressed }) => [
+                  styles.zoneGridItem,
+                  pressed && { opacity: 0.8, transform: [{ scale: 0.97 }] },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.addCircleFrame,
+                    { borderColor: colors.borderStrong, backgroundColor: colors.surface },
+                  ]}
+                >
+                  <Ionicons name="add" size={24} color={colors.primary} />
+                </View>
+                <Text
+                  style={[typeScale.zoneTitle, styles.zoneLabel, { color: colors.primary }]}
+                  numberOfLines={1}
+                >
+                  Add Zone
+                </Text>
+                <Text style={[styles.zoneCount, { color: colors.textMuted }]}>Custom</Text>
+              </Pressable>
             </View>
           ) : (
             <ScrollView
@@ -292,6 +315,31 @@ export function DashboardScreen({
                   </Pressable>
                 );
               })}
+
+              {/* Circular "+ Add Zone" tile at the end of the horizontal row */}
+              <Pressable
+                onPress={() => setShowAddZone(true)}
+                style={({ pressed }) => [
+                  styles.zoneCircleItem,
+                  pressed && { opacity: 0.8, transform: [{ scale: 0.97 }] },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.addCircleFrame,
+                    { borderColor: colors.borderStrong, backgroundColor: colors.surface },
+                  ]}
+                >
+                  <Ionicons name="add" size={24} color={colors.primary} />
+                </View>
+                <Text
+                  style={[typeScale.zoneTitle, styles.zoneLabel, { color: colors.primary }]}
+                  numberOfLines={1}
+                >
+                  Add Zone
+                </Text>
+                <Text style={[styles.zoneCount, { color: colors.textMuted }]}>Custom</Text>
+              </Pressable>
             </ScrollView>
           )}
         </View>
@@ -488,6 +536,16 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     padding: 3,
     position: 'relative',
+    marginBottom: 7,
+  },
+  addCircleFrame: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 1.4,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 7,
   },
   circlePhoto: {
