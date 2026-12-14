@@ -158,13 +158,6 @@ export function ReportsScreen({ onSelectItem }) {
             { backgroundColor: isDark ? '#232A1E' : '#3B4431' },
           ]}
         >
-          <BotanicalWatermark
-            color="#EFE9DF"
-            opacity={0.11}
-            size={155}
-            style={styles.impactLeaf}
-          />
-
           <View style={styles.impactHeaderRow}>
             <Text style={styles.impactEyebrow}>EFFICIENCY SCORE</Text>
             <View style={styles.impactPill}>
@@ -661,12 +654,6 @@ const styles = StyleSheet.create({
     paddingBottom: 18,
     marginBottom: 18,
     overflow: 'hidden',
-    position: 'relative',
-  },
-  impactLeaf: {
-    position: 'absolute',
-    right: -24,
-    top: -18,
   },
   impactHeaderRow: {
     flexDirection: 'row',
