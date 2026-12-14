@@ -1,12 +1,20 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
+import { SERIF_FONT } from '../theme/typography';
 
 /**
- * Cozy SVG Donut Chart for Consumed vs. Discarded ratio.
+ * Editorial SVG Donut Chart for Consumed vs. Discarded ratio.
+ * Supports `compact` mode (just the ring + centered Serif %, ideal beside a financial ledger).
  */
-export function DonutChart({ consumed = 0, discarded = 0, size = 136, strokeWidth = 16 }) {
+export function DonutChart({
+  consumed = 0,
+  discarded = 0,
+  size = 118,
+  strokeWidth = 12,
+  compact = false,
+}) {
   const { colors } = useTheme();
   const total = consumed + discarded;
   const radius = (size - strokeWidth) / 2;
@@ -18,76 +26,80 @@ export function DonutChart({ consumed = 0, discarded = 0, size = 136, strokeWidt
   const discardedLength = circumference * discardedRatio;
   const pct = total > 0 ? Math.round(consumedRatio * 100) : 0;
 
+  const ring = (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size}>
+        <G rotation="-90" origin={`${size / 2}, ${size / 2}`}>
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            stroke={colors.borderStrong}
+            strokeOpacity={0.45}
+            strokeWidth={strokeWidth}
+            fill="none"
+          />
+          {total > 0 && (
+            <>
+              <Circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                stroke={colors.statusExpired}
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${discardedLength} ${circumference}`}
+                strokeDashoffset={-consumedLength}
+                strokeLinecap="butt"
+                fill="none"
+              />
+              <Circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                stroke={colors.statusValid}
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${consumedLength} ${circumference}`}
+                strokeDashoffset={0}
+                strokeLinecap="butt"
+                fill="none"
+              />
+            </>
+          )}
+        </G>
+      </Svg>
+
+      <View style={styles.donutCenter}>
+        <Text
+          style={[
+            styles.donutPct,
+            { color: colors.text, fontFamily: SERIF_FONT },
+          ]}
+        >
+          {total > 0 ? `${pct}%` : '—'}
+        </Text>
+        <Text style={[styles.donutSub, { color: colors.textSecondary }]}>
+          SAVED
+        </Text>
+      </View>
+    </View>
+  );
+
+  if (compact) return ring;
+
   return (
     <View style={styles.donutWrap}>
-      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg width={size} height={size}>
-          <G rotation="-90" origin={`${size / 2}, ${size / 2}`}>
-            {/* Background Track */}
-            <Circle
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              stroke={colors.border}
-              strokeWidth={strokeWidth}
-              fill="none"
-            />
-            {total > 0 && (
-              <>
-                {/* Discarded Arc */}
-                <Circle
-                  cx={size / 2}
-                  cy={size / 2}
-                  r={radius}
-                  stroke={colors.statusExpired}
-                  strokeWidth={strokeWidth}
-                  strokeDasharray={`${discardedLength} ${circumference}`}
-                  strokeDashoffset={-consumedLength}
-                  strokeLinecap="butt"
-                  fill="none"
-                />
-                {/* Consumed Arc */}
-                <Circle
-                  cx={size / 2}
-                  cy={size / 2}
-                  r={radius}
-                  stroke={colors.statusValid}
-                  strokeWidth={strokeWidth}
-                  strokeDasharray={`${consumedLength} ${circumference}`}
-                  strokeDashoffset={0}
-                  strokeLinecap="butt"
-                  fill="none"
-                />
-              </>
-            )}
-          </G>
-        </Svg>
-
-        <View style={styles.donutCenter}>
-          <Text style={[styles.donutPct, { color: colors.text }]}>
-            {total > 0 ? `${pct}%` : '—'}
-          </Text>
-          <Text style={[styles.donutSub, { color: colors.textSecondary }]}>
-            Saved
-          </Text>
-        </View>
-      </View>
-
+      {ring}
       <View style={styles.legend}>
         <View style={styles.legendRow}>
           <View style={[styles.legendDot, { backgroundColor: colors.statusValid }]} />
-          <Text style={[styles.legendLabel, { color: colors.text }]}>
-            Consumed
-          </Text>
+          <Text style={[styles.legendLabel, { color: colors.text }]}>Consumed</Text>
           <Text style={[styles.legendCount, { color: colors.textSecondary }]}>
             {consumed}
           </Text>
         </View>
         <View style={styles.legendRow}>
           <View style={[styles.legendDot, { backgroundColor: colors.statusExpired }]} />
-          <Text style={[styles.legendLabel, { color: colors.text }]}>
-            Discarded
-          </Text>
+          <Text style={[styles.legendLabel, { color: colors.text }]}>Discarded</Text>
           <Text style={[styles.legendCount, { color: colors.textSecondary }]}>
             {discarded}
           </Text>
@@ -98,12 +110,11 @@ export function DonutChart({ consumed = 0, discarded = 0, size = 136, strokeWidt
 }
 
 /**
- * 6-Month Grouped Bar Chart comparing Consumed vs. Discarded items per month.
+ * 6-Month Grouped Bar Chart with subtle hairline guides & value labels.
  */
 export function MonthlyTrendChart({ logs = [] }) {
   const { colors } = useTheme();
 
-  // Build last 6 calendar months
   const now = new Date();
   const months = [];
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -139,52 +150,99 @@ export function MonthlyTrendChart({ logs = [] }) {
   );
 
   const chartWidth = 300;
-  const chartHeight = 118;
+  const chartHeight = 132;
+  const topPad = 18;
   const plotHeight = 84;
+  const baselineY = topPad + plotHeight;
   const groupWidth = chartWidth / months.length;
-  const barWidth = 12;
+  const barWidth = 11;
 
   return (
     <View style={styles.barWrap}>
       <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
-        {/* Baseline */}
-        <Rect
-          x={0}
-          y={plotHeight + 6}
-          width={chartWidth}
-          height={1}
-          fill={colors.border}
+        {/* Subtle horizontal guide lines */}
+        <Line
+          x1={0}
+          y1={topPad}
+          x2={chartWidth}
+          y2={topPad}
+          stroke={colors.border}
+          strokeDasharray="3 3"
+          strokeWidth={1}
+        />
+        <Line
+          x1={0}
+          y1={topPad + plotHeight / 2}
+          x2={chartWidth}
+          y2={topPad + plotHeight / 2}
+          stroke={colors.border}
+          strokeDasharray="3 3"
+          strokeWidth={1}
+        />
+        <Line
+          x1={0}
+          y1={baselineY}
+          x2={chartWidth}
+          y2={baselineY}
+          stroke={colors.borderStrong}
+          strokeWidth={1}
         />
 
         {months.map((m, idx) => {
           const centerX = idx * groupWidth + groupWidth / 2;
-          const consumedH = m.consumed > 0 ? Math.max(6, (m.consumed / maxVal) * plotHeight) : 3;
-          const discardedH = m.discarded > 0 ? Math.max(6, (m.discarded / maxVal) * plotHeight) : 3;
+          const consumedH = m.consumed > 0 ? Math.max(8, (m.consumed / maxVal) * plotHeight) : 4;
+          const discardedH = m.discarded > 0 ? Math.max(8, (m.discarded / maxVal) * plotHeight) : 4;
 
           return (
             <G key={m.key}>
+              {m.consumed > 0 && (
+                <SvgText
+                  x={centerX - barWidth / 2 - 2}
+                  y={baselineY - consumedH - 4}
+                  fontSize={9}
+                  fontWeight="700"
+                  fill={colors.statusValid}
+                  textAnchor="middle"
+                >
+                  {m.consumed}
+                </SvgText>
+              )}
               <Rect
                 x={centerX - barWidth - 2}
-                y={plotHeight + 6 - consumedH}
+                y={baselineY - consumedH}
                 width={barWidth}
                 height={consumedH}
                 rx={4}
-                fill={m.consumed > 0 ? colors.statusValid : colors.border}
-                opacity={m.consumed > 0 ? 1 : 0.45}
+                fill={m.consumed > 0 ? colors.statusValid : colors.borderStrong}
+                opacity={m.consumed > 0 ? 1 : 0.35}
               />
+
+              {m.discarded > 0 && (
+                <SvgText
+                  x={centerX + barWidth / 2 + 2}
+                  y={baselineY - discardedH - 4}
+                  fontSize={9}
+                  fontWeight="700"
+                  fill={colors.statusExpired}
+                  textAnchor="middle"
+                >
+                  {m.discarded}
+                </SvgText>
+              )}
               <Rect
                 x={centerX + 2}
-                y={plotHeight + 6 - discardedH}
+                y={baselineY - discardedH}
                 width={barWidth}
                 height={discardedH}
                 rx={4}
-                fill={m.discarded > 0 ? colors.statusExpired : colors.border}
-                opacity={m.discarded > 0 ? 1 : 0.45}
+                fill={m.discarded > 0 ? colors.statusExpired : colors.borderStrong}
+                opacity={m.discarded > 0 ? 1 : 0.35}
               />
+
               <SvgText
                 x={centerX}
-                y={chartHeight - 4}
-                fontSize={11}
+                y={chartHeight - 6}
+                fontSize={10.5}
                 fontWeight="600"
                 fill={colors.textSecondary}
                 textAnchor="middle"
@@ -212,12 +270,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   donutPct: {
-    fontSize: 26,
-    fontWeight: '800',
+    fontSize: 22,
+    fontWeight: '400',
   },
   donutSub: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 8.5,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    marginTop: 1,
   },
   legend: {
     flex: 1,
@@ -243,6 +303,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   barWrap: {
-    marginTop: 6,
+    marginTop: 4,
   },
 });
