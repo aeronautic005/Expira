@@ -102,7 +102,7 @@ export function formatRelativeExpiry(expiryDateStr) {
   if (days === 1) return 'Expires tomorrow';
   if (days <= 30) return `In ${days} days`;
   const months = Math.floor(days / 30);
-  return months === 1 ? 'In ~1 month' : `In ~${months} months`;
+  return months === 1 ? 'In 1 month' : `In ${months} months`;
 }
 
 /**
