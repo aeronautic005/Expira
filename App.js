@@ -28,6 +28,7 @@ function ExpiraShell() {
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [restockProduct, setRestockProduct] = useState(null);
 
   if (showSplash || loading) {
     return (
@@ -65,8 +66,11 @@ function ExpiraShell() {
               <DashboardScreen
                 onOpenLocation={(loc) => setSelectedLocation(loc)}
                 onOpenExpiring={() => setActiveTab('expiring')}
-                onOpenReports={() => setActiveTab('reports')}
                 onSelectItem={(item) => setSelectedItem(item)}
+                onRestockProduct={(product) => {
+                  setRestockProduct(product);
+                  setShowQuickAdd(true);
+                }}
               />
             ) : activeTab === 'expiring' ? (
               <LocationDetailScreen
@@ -90,13 +94,20 @@ function ExpiraShell() {
                 setSelectedLocation(null);
                 setActiveTab(tab);
               }}
-              onPressAdd={() => setShowQuickAdd(true)}
+              onPressAdd={() => {
+                setRestockProduct(null);
+                setShowQuickAdd(true);
+              }}
             />
 
             <QuickAddModal
               visible={showQuickAdd}
               defaultLocationId={selectedLocation?.id || null}
-              onClose={() => setShowQuickAdd(false)}
+              initialProduct={restockProduct}
+              onClose={() => {
+                setShowQuickAdd(false);
+                setRestockProduct(null);
+              }}
             />
           </View>
         )}

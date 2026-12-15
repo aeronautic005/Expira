@@ -30,7 +30,12 @@ import {
 
 const UNIT_PRESETS = ['pcs', 'bottle', 'carton', 'pack', 'box', 'jar', 'kg'];
 
-export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
+export function QuickAddModal({
+  visible,
+  defaultLocationId = null,
+  initialProduct = null,
+  onClose,
+}) {
   const { colors } = useTheme();
   const { locations, addItem } = useInventory();
   const { settings } = useSettings();
@@ -59,9 +64,25 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
 
   useEffect(() => {
     if (visible) {
-      setLocationId(defaultLocationId || settings.defaultLocationId || locations[0]?.id || 'loc-pantry');
+      setLocationId(
+        defaultLocationId || settings.defaultLocationId || locations[0]?.id || 'loc-pantry'
+      );
+      if (initialProduct) {
+        setName(initialProduct.name || '');
+        setBrand(initialProduct.brand || '');
+        setBarcode(initialProduct.barcode || '');
+        setCategory(initialProduct.category || '');
+        setImagePath(initialProduct.image_path || null);
+        if (initialProduct.default_shelf_life_days) {
+          setExpiryDate(addDaysToDate(initialProduct.default_shelf_life_days));
+        }
+        setLookupBanner({
+          type: 'success',
+          text: `Restocking "${initialProduct.name}" — confirm the new expiry date below.`,
+        });
+      }
     }
-  }, [visible, defaultLocationId, settings.defaultLocationId]);
+  }, [visible, defaultLocationId, settings.defaultLocationId, initialProduct]);
 
   const effectiveLocationId =
     locations.find((l) => l.id === locationId)?.id || locations[0]?.id || 'loc-pantry';

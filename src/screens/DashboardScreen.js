@@ -42,10 +42,11 @@ export function DashboardScreen({
   onOpenLocation,
   onOpenExpiring,
   onSelectItem,
+  onRestockProduct,
 }) {
   const { colors, isDark } = useTheme();
   const { user } = useAuth();
-  const { locations, items, summary, addLocation, resolveItem } = useInventory();
+  const { locations, items, logs, summary, addLocation, resolveItem } = useInventory();
   const { settings } = useSettings();
 
   const [query, setQuery] = useState('');
@@ -88,6 +89,19 @@ export function DashboardScreen({
   const priorityItems = useMemo(() => {
     return items.slice(0, 4);
   }, [items]);
+
+  // Up to 4 unique recently finished products for the "Quick Restock" shelf
+  const restockItems = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    for (const entry of logs) {
+      if (!entry.product_id || seen.has(entry.product_id)) continue;
+      seen.add(entry.product_id);
+      list.push(entry);
+      if (list.length >= 4) break;
+    }
+    return list;
+  }, [logs]);
 
   const locationStats = useMemo(() => {
     const map = {};
@@ -716,6 +730,92 @@ export function DashboardScreen({
                 ))}
               </View>
             )}
+            {/* Quick Restock Shelf (Recently Finished Items) */}
+            <View style={styles.sectionBlock}>
+              <View style={styles.sectionHeader}>
+                <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+                  Quick Restock
+                </Text>
+                {restockItems.length > 0 && (
+                  <Text style={[typeScale.meta, { color: colors.textMuted }]}>
+                    Recently finished
+                  </Text>
+                )}
+              </View>
+
+              {restockItems.length === 0 ? (
+                <View
+                  style={[
+                    styles.restockEmpty,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Ionicons name="cart-outline" size={18} color={colors.textMuted} />
+                  <Text style={[typeScale.meta, { color: colors.textSecondary, flex: 1 }]}>
+                    Items you finish or discard will appear here for 1-tap restocking.
+                  </Text>
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.restockCard,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  {restockItems.map((entry, idx) => (
+                    <View key={entry.id}>
+                      {idx > 0 && (
+                        <View
+                          style={[
+                            styles.restockDivider,
+                            { backgroundColor: colors.border },
+                          ]}
+                        />
+                      )}
+                      <View style={styles.restockRow}>
+                        <Image
+                          source={getItemImageSource({ product: entry.product })}
+                          style={styles.restockThumb}
+                          resizeMode="cover"
+                        />
+                        <View style={{ flex: 1 }}>
+                          <Text
+                            style={[typeScale.zoneTitle, { color: colors.text }]}
+                            numberOfLines={1}
+                          >
+                            {entry.product?.name || 'Pantry Item'}
+                          </Text>
+                          <Text style={[typeScale.meta, { color: colors.textSecondary }]}>
+                            {entry.action === 'CONSUMED' ? 'Consumed' : 'Discarded'} ·{' '}
+                            {formatDisplayDate(entry.logged_at, settings.dateFormat)}
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={() =>
+                            onRestockProduct && onRestockProduct(entry.product)
+                          }
+                          style={({ pressed }) => [
+                            styles.restockBtn,
+                            { backgroundColor: colors.primary },
+                            pressed && { opacity: 0.85 },
+                          ]}
+                        >
+                          <Ionicons name="add" size={14} color={colors.textOnPrimary} />
+                          <Text
+                            style={[
+                              styles.restockBtnText,
+                              { color: colors.textOnPrimary },
+                            ]}
+                          >
+                            Restock
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
           </>
         )}
       </ScrollView>
@@ -969,5 +1069,46 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  restockEmpty: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+  },
+  restockCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  restockDivider: {
+    height: 1,
+    marginLeft: 62,
+  },
+  restockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  restockThumb: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+  },
+  restockBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  restockBtnText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
 });
