@@ -3,6 +3,7 @@ import {
   createLocation,
   createProductAndItem,
   deleteInventoryItem,
+  deleteLocation as dbDeleteLocation,
   initDatabase,
   loadAllData,
   resolveAndRemoveItem,
@@ -139,6 +140,15 @@ export function InventoryProvider({ children }) {
     return created;
   };
 
+  const deleteLocation = async (locationId) => {
+    const ok = await dbDeleteLocation(locationId);
+    if (ok) {
+      await refresh();
+      triggerSync();
+    }
+    return ok;
+  };
+
   const addItem = async (payload) => {
     const created = await createProductAndItem(payload);
     await refresh();
@@ -190,6 +200,7 @@ export function InventoryProvider({ children }) {
       refresh,
       triggerSync,
       addLocation,
+      deleteLocation,
       addItem,
       adjustQuantity,
       resolveItem,

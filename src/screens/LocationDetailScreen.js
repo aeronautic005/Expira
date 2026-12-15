@@ -49,7 +49,7 @@ function getUrgencyBucket(expiryDateStr) {
  */
 export function LocationDetailScreen({ location = null, onBack, onSelectItem }) {
   const { colors } = useTheme();
-  const { items, adjustQuantity, resolveItem } = useInventory();
+  const { items, adjustQuantity, resolveItem, deleteLocation } = useInventory();
   const { settings, formatMoney } = useSettings();
 
   const [filter, setFilter] = useState(location ? 'ALL' : EXPIRY_STATUS.EXPIRING_SOON);
@@ -57,6 +57,7 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
   const [search, setSearch] = useState('');
   const [depletingItem, setDepletingItem] = useState(null);
   const [confirmClearExpired, setConfirmClearExpired] = useState(false);
+  const [confirmDeleteZone, setConfirmDeleteZone] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
   const showToast = (msg) => {
@@ -169,6 +170,15 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
     showToast(`Cleared ${count} expired ${count === 1 ? 'item' : 'items'}`);
   };
 
+  const handleDeleteZone = async () => {
+    if (!location || location.id === 'loc-other') return;
+    setConfirmDeleteZone(false);
+    await deleteLocation(location.id);
+    if (onBack) onBack();
+  };
+
+  const canDeleteZone = Boolean(location && location.id !== 'loc-other');
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <BrandHeader onBack={onBack} />
@@ -193,17 +203,72 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
       >
         {/* Editorial Serif Screen Anchor */}
         <View style={styles.editorialHeader}>
-          <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 4 }]}>
-            {location ? 'Storage Zone' : 'Priority Watchlist'}
-          </Text>
-          <Text style={[typeScale.screenTitle, { color: colors.text }]}>
-            {location ? location.name : 'Expiring Watchlist'}
-          </Text>
+          <View style={styles.titleActionRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 4 }]}>
+                {location ? 'Storage Zone' : 'Priority Watchlist'}
+              </Text>
+              <Text style={[typeScale.screenTitle, { color: colors.text }]}>
+                {location ? location.name : 'Expiring Watchlist'}
+              </Text>
+            </View>
+
+            {canDeleteZone && !confirmDeleteZone && (
+              <Pressable
+                onPress={() => setConfirmDeleteZone(true)}
+                style={[
+                  styles.deleteZoneIconBtn,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderStrong,
+                  },
+                ]}
+                accessibilityLabel={`Delete ${location.name} zone`}
+              >
+                <Ionicons name="trash-outline" size={16} color={colors.statusExpired} />
+              </Pressable>
+            )}
+          </View>
+
           <Text style={[typeScale.body, { color: colors.textSecondary, marginTop: 4 }]}>
             {location
               ? 'Sorted by urgency so nothing in this zone goes unnoticed.'
               : 'Rescue soon-to-expire items and protect your pantry budget.'}
           </Text>
+
+          {confirmDeleteZone && location && (
+            <View
+              style={[
+                styles.confirmBar,
+                {
+                  backgroundColor: colors.statusExpiredBg,
+                  borderColor: colors.statusExpiredBorder,
+                },
+              ]}
+            >
+              <Text style={[typeScale.meta, { color: colors.statusExpired, flex: 1 }]}>
+                {scopedItems.length > 0
+                  ? `Move ${scopedItems.length} ${
+                      scopedItems.length === 1 ? 'item' : 'items'
+                    } to Other and delete "${location.name}"?`
+                  : `Delete "${location.name}" zone?`}
+              </Text>
+              <Pressable
+                onPress={() => setConfirmDeleteZone(false)}
+                style={styles.confirmCancel}
+              >
+                <Text style={[styles.confirmCancelText, { color: colors.textSecondary }]}>
+                  Cancel
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleDeleteZone}
+                style={[styles.confirmGo, { backgroundColor: colors.statusExpired }]}
+              >
+                <Text style={styles.confirmGoText}>Delete</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
 
         {/* Value at Risk Highlight Banner */}
@@ -614,6 +679,20 @@ const styles = StyleSheet.create({
   },
   editorialHeader: {
     marginBottom: 16,
+  },
+  titleActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  deleteZoneIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   highlightCard: {
     borderRadius: 16,

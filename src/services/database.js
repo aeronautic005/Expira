@@ -332,6 +332,46 @@ export async function createLocation({ name, icon_name = 'cube-outline', image_p
   return record;
 }
 
+export async function deleteLocation(locationId) {
+  if (!locationId || locationId === 'loc-other') return false;
+  const nowIso = new Date().toISOString();
+
+  if (Platform.OS === 'web') {
+    const store = await readWebStore();
+    // Reassign any active items in this zone safely to 'Other'
+    store.inventory_items.forEach((item) => {
+      if (item.location_id === locationId && !item.deleted_at) {
+        item.location_id = 'loc-other';
+        item.updated_at = nowIso;
+        item.sync_status = 'pending';
+      }
+    });
+    const target = store.storage_locations.find((l) => l.id === locationId);
+    if (target) {
+      target.deleted_at = nowIso;
+      target.updated_at = nowIso;
+      target.sync_status = 'pending';
+    }
+    await writeWebStore(store);
+    return true;
+  }
+
+  const db = await getSqliteDb();
+  await db.runAsync(
+    `UPDATE inventory_items
+     SET location_id = 'loc-other', updated_at = ?, sync_status = 'pending'
+     WHERE location_id = ? AND deleted_at IS NULL`,
+    [nowIso, locationId]
+  );
+  await db.runAsync(
+    `UPDATE storage_locations
+     SET deleted_at = ?, updated_at = ?, sync_status = 'pending'
+     WHERE id = ?`,
+    [nowIso, nowIso, locationId]
+  );
+  return true;
+}
+
 export async function createProductAndItem({
   name,
   brand = '',
