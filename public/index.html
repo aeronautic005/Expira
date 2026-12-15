@@ -32,12 +32,24 @@
       }
       #root {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
         width: 100%;
         height: 100%;
+        height: 100dvh;
         display: flex;
         flex: 1;
         overflow: hidden;
+      }
+      @media all and (display-mode: standalone) {
+        html,
+        body,
+        #root {
+          height: 100vh;
+          height: 100lvh;
+        }
       }
     </style>
   </head>
