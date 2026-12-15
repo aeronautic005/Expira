@@ -525,7 +525,7 @@ export function ReportsScreen({ onSelectItem, onOpenLocation }) {
                                 styles.zoneFill,
                                 {
                                   width: `${Math.max(8, sharePct)}%`,
-                                  backgroundColor: colors.secondary,
+                                  backgroundColor: colors.primary,
                                 },
                               ]}
                             />
