@@ -31,26 +31,21 @@ export function BrandHeader({ onBack, onOpenWatchlist }) {
 
         <View style={styles.lockup}>
           <ExpiraEmblem color={colors.primary} size={38} />
-          <View style={styles.wordmarkCol}>
-            <Text
-              style={[
-                styles.wordmark,
-                {
-                  color: colors.text,
-                  fontFamily: Platform.select({
-                    ios: 'Georgia',
-                    android: 'serif',
-                    default: 'Georgia, Times New Roman, serif',
-                  }),
-                },
-              ]}
-            >
-              EXPIRA
-            </Text>
-            <Text style={[styles.submark, { color: colors.textSecondary }]}>
-              PANTRY &amp; FRESHNESS
-            </Text>
-          </View>
+          <Text
+            style={[
+              styles.wordmark,
+              {
+                color: colors.text,
+                fontFamily: Platform.select({
+                  ios: 'Georgia',
+                  android: 'serif',
+                  default: 'Georgia, Times New Roman, serif',
+                }),
+              },
+            ]}
+          >
+            EXPIRA
+          </Text>
         </View>
       </View>
 
@@ -115,21 +110,12 @@ const styles = StyleSheet.create({
   lockup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
-  },
-  wordmarkCol: {
-    alignItems: 'flex-start',
+    gap: 8,
   },
   wordmark: {
-    fontSize: 20,
+    fontSize: 25,
     fontWeight: '400',
-    letterSpacing: 3.5,
-  },
-  submark: {
-    fontSize: 8,
-    fontWeight: '600',
-    letterSpacing: 2,
-    marginTop: 1,
+    letterSpacing: 4,
   },
   rightGroup: {
     flexDirection: 'row',
