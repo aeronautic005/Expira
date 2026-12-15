@@ -1,6 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -20,11 +19,6 @@ const RIGHT_TABS = [
  */
 export function FloatingNavBar({ activeTab, onSelectTab, onPressAdd }) {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const bottomPad =
-    Platform.OS === 'web'
-      ? 'calc(8px + env(safe-area-inset-bottom, 0px))'
-      : Math.max(8, insets.bottom);
 
   const renderTab = (tab) => {
     const isActive = activeTab === tab.key;
@@ -46,7 +40,7 @@ export function FloatingNavBar({ activeTab, onSelectTab, onPressAdd }) {
   };
 
   return (
-    <View style={[styles.bar, { backgroundColor: colors.dockBg, paddingBottom: bottomPad }]}>
+    <View style={[styles.bar, { backgroundColor: colors.dockBg }]}>
       {LEFT_TABS.map(renderTab)}
 
       <View style={styles.addSlot}>
@@ -78,12 +72,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    minHeight: 68,
+    height: 66,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingHorizontal: 8,
-    paddingTop: 10,
+    paddingVertical: 6,
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
     overflow: 'visible',

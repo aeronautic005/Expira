@@ -45,8 +45,13 @@
       }
       @media all and (display-mode: standalone) {
         html,
-        body,
+        body {
+          height: 100vh;
+          height: 100lvh;
+        }
         #root {
+          position: relative;
+          inset: auto;
           height: 100vh;
           height: 100lvh;
         }
