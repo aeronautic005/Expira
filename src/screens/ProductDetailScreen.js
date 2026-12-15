@@ -16,7 +16,7 @@ import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { BrandHeader } from '../components/BrandHeader';
 import { StatusBadge } from '../components/StatusBadge';
-import { getItemImageSource } from '../assets/media';
+import { getItemImageSource, getZoneImageSource } from '../assets/media';
 import { pickProductPhoto, takeProductPhoto } from '../utils/photoPicker';
 import {
   addDaysToDate,
@@ -27,32 +27,39 @@ import {
   QUICK_DATE_CHIPS,
 } from '../utils/expiry';
 
+const UNIT_PRESETS = ['pcs', 'bag', 'bottle', 'carton', 'pack', 'box', 'jar', 'kg'];
+const ALERT_PRESETS = [3, 5, 7, 14];
+
 export function ProductDetailScreen({ item, onBack }) {
   const { colors } = useTheme();
   const { locations, updateItem, resolveItem, deleteItem } = useInventory();
-  const { settings } = useSettings();
+  const { settings, formatMoney } = useSettings();
 
   const [name, setName] = useState(item.product?.name || '');
   const [brand, setBrand] = useState(item.product?.brand || '');
   const [barcode, setBarcode] = useState(item.product?.barcode || '');
   const [imagePath, setImagePath] = useState(item.product?.image_path || null);
   const [locationId, setLocationId] = useState(item.location_id);
-  const [quantity, setQuantity] = useState(String(item.quantity || 1));
+  const [quantity, setQuantity] = useState(Math.max(1, Number(item.quantity) || 1));
   const [unit, setUnit] = useState(item.unit || 'pcs');
   const [expiryDate, setExpiryDate] = useState(item.expiry_date || '');
-  const [alertDays, setAlertDays] = useState(String(item.alert_days_before ?? 7));
+  const [alertDays, setAlertDays] = useState(Number(item.alert_days_before ?? 7));
   const [unitPrice, setUnitPrice] = useState(
     item.unit_price ? String(item.unit_price) : ''
   );
   const [saving, setSaving] = useState(false);
   const [dateError, setDateError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const liveStatus = getExpiryStatus(expiryDate, parseInt(alertDays, 10) || 7);
+  const webInputReset = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
+  const liveStatus = getExpiryStatus(expiryDate, alertDays || 7);
+  const activeLocation = locations.find((l) => l.id === locationId);
+  const totalValue = (parseFloat(unitPrice) || 0) * Math.max(1, quantity);
 
   const handleSave = async () => {
     if (!name.trim()) return;
     if (!isValidDateString(expiryDate.trim())) {
-      setDateError('Please enter a valid date in YYYY-MM-DD format.');
+      setDateError('Enter a valid date in YYYY-MM-DD format.');
       return;
     }
     setDateError('');
@@ -66,10 +73,10 @@ export function ProductDetailScreen({ item, onBack }) {
         barcode: barcode.trim() || null,
         image_path: imagePath,
         location_id: locationId,
-        quantity: Math.max(1, parseInt(quantity, 10) || 1),
+        quantity: Math.max(1, Number(quantity) || 1),
         unit: unit.trim() || 'pcs',
         expiry_date: expiryDate.trim(),
-        alert_days_before: Math.max(0, parseInt(alertDays, 10) || 7),
+        alert_days_before: Math.max(0, Number(alertDays) || 7),
         unit_price: parseFloat(unitPrice) || 0,
       });
       onBack();
@@ -82,7 +89,7 @@ export function ProductDetailScreen({ item, onBack }) {
     await resolveItem(
       {
         ...item,
-        quantity: Math.max(1, parseInt(quantity, 10) || 1),
+        quantity: Math.max(1, Number(quantity) || 1),
         unit_price: parseFloat(unitPrice) || 0,
       },
       action
@@ -95,6 +102,16 @@ export function ProductDetailScreen({ item, onBack }) {
     onBack();
   };
 
+  const handlePickPhoto = async () => {
+    const res = await pickProductPhoto();
+    if (res.uri) setImagePath(res.uri);
+  };
+
+  const handleTakePhoto = async () => {
+    const res = await takeProductPhoto();
+    if (res.uri) setImagePath(res.uri);
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <BrandHeader onBack={onBack} />
@@ -104,95 +121,99 @@ export function ProductDetailScreen({ item, onBack }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.topStatusRow}>
-          <View>
-            <Text style={[typeScale.eyebrow, { color: colors.primary, marginBottom: 3 }]}>
-              Inventory Batch
-            </Text>
-            <Text style={[typeScale.screenTitle, { color: colors.text }]}>
-              Product Details
-            </Text>
-          </View>
-          <StatusBadge
-            status={liveStatus}
-            label={formatRelativeExpiry(expiryDate)}
-            compact
-          />
-        </View>
-
-        {/* Hero Image + Photo Controls */}
+        {/* 1. Editorial Hero Photo Showcase */}
         <View
           style={[
-            styles.heroCard,
+            styles.heroFrame,
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
           <Image
-            source={
-              imagePath ? { uri: imagePath } : getItemImageSource(item)
-            }
-            style={styles.heroImage}
+            source={imagePath ? { uri: imagePath } : getItemImageSource(item)}
+            style={styles.heroPhoto}
             resizeMode="cover"
           />
 
-          <View style={styles.heroRight}>
-            <Text style={[styles.heroTitle, { color: colors.text }]} numberOfLines={2}>
-              {name || 'Unnamed Product'}
-            </Text>
-            <Text style={[styles.heroMeta, { color: colors.textSecondary }]}>
-              {barcode ? `Barcode: ${barcode}` : 'No barcode linked'}
-            </Text>
-            <View style={styles.photoBtnRow}>
+          <View style={styles.heroBadgeTopLeft}>
+            <StatusBadge
+              status={liveStatus}
+              label={formatRelativeExpiry(expiryDate)}
+            />
+          </View>
+
+          <View style={styles.heroPhotoActions}>
+            <Pressable
+              onPress={handlePickPhoto}
+              style={[
+                styles.photoOverlayPill,
+                { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+              ]}
+            >
+              <Ionicons name="images-outline" size={14} color={colors.text} />
+              <Text style={[styles.photoOverlayText, { color: colors.text }]}>
+                Change Photo
+              </Text>
+            </Pressable>
+
+            {Platform.OS !== 'web' && (
               <Pressable
-                onPress={async () => {
-                  const res = await pickProductPhoto();
-                  if (res.uri) setImagePath(res.uri);
-                }}
+                onPress={handleTakePhoto}
                 style={[
-                  styles.smallChip,
+                  styles.photoOverlayPill,
                   { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
                 ]}
               >
-                <Ionicons name="images-outline" size={14} color={colors.primary} />
-                <Text style={[styles.smallChipText, { color: colors.primary }]}>
-                  Photo
-                </Text>
+                <Ionicons name="camera-outline" size={14} color={colors.text} />
               </Pressable>
-
-              {Platform.OS !== 'web' && (
-                <Pressable
-                  onPress={async () => {
-                    const res = await takeProductPhoto();
-                    if (res.uri) setImagePath(res.uri);
-                  }}
-                  style={[
-                    styles.smallChip,
-                    { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                  ]}
-                >
-                  <Ionicons name="camera-outline" size={14} color={colors.primary} />
-                  <Text style={[styles.smallChipText, { color: colors.primary }]}>
-                    Camera
-                  </Text>
-                </Pressable>
-              )}
-            </View>
+            )}
           </View>
         </View>
 
-        {/* Quick Action Buttons: Mark Consumed / Mark Discarded */}
+        {/* Product Title & Meta Header */}
+        <View style={styles.titleBlock}>
+          <View style={{ flex: 1 }}>
+            <Text style={[typeScale.screenTitle, { color: colors.text }]}>
+              {name.trim() || 'Unnamed Product'}
+            </Text>
+            <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 3 }]}>
+              {[
+                brand.trim(),
+                activeLocation?.name,
+                barcode.trim() ? `#${barcode.trim()}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'Pantry inventory batch'}
+            </Text>
+          </View>
+
+          {totalValue > 0 && (
+            <View
+              style={[
+                styles.valueBadge,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.valueBadgeText, { color: colors.text }]}>
+                {formatMoney(totalValue)}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* 2. Quick Resolution Actions: Mark Consumed | Mark Discarded */}
         <View style={styles.quickActionRow}>
           <Pressable
             onPress={() => handleResolve('CONSUMED')}
-            style={[
+            style={({ pressed }) => [
               styles.quickActionBtn,
               {
                 backgroundColor: colors.statusValidBg,
                 borderColor: colors.statusValidBorder,
               },
+              pressed && { opacity: 0.85 },
             ]}
           >
-            <Ionicons name="checkmark-circle" size={18} color={colors.statusValid} />
+            <Ionicons name="checkmark-circle" size={17} color={colors.statusValid} />
             <Text style={[styles.quickActionText, { color: colors.statusValid }]}>
               Mark Consumed
             </Text>
@@ -200,98 +221,123 @@ export function ProductDetailScreen({ item, onBack }) {
 
           <Pressable
             onPress={() => handleResolve('DISCARDED')}
-            style={[
+            style={({ pressed }) => [
               styles.quickActionBtn,
               {
                 backgroundColor: colors.statusExpiredBg,
                 borderColor: colors.statusExpiredBorder,
               },
+              pressed && { opacity: 0.85 },
             ]}
           >
-            <Ionicons name="trash" size={18} color={colors.statusExpired} />
+            <Ionicons name="trash-outline" size={16} color={colors.statusExpired} />
             <Text style={[styles.quickActionText, { color: colors.statusExpired }]}>
               Mark Discarded
             </Text>
           </Pressable>
         </View>
 
-        {/* Editable Fields */}
-        <Text style={[styles.label, { color: colors.textSecondary }]}>Product Name *</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
+        {/* 3. Grouped Product Info Card */}
+        <Text style={[typeScale.eyebrow, styles.sectionEyebrow, { color: colors.textSecondary }]}>
+          Product Info
+        </Text>
+        <View
           style={[
-            styles.input,
-            {
-              color: colors.text,
-              backgroundColor: colors.surfaceElevated,
-              borderColor: colors.border,
-            },
+            styles.groupedCard,
+            { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
           ]}
-        />
+        >
+          <View style={styles.fieldRow}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              Name *
+            </Text>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder="Product name"
+              placeholderTextColor={colors.textMuted}
+              style={[styles.fieldInput, { color: colors.text }, webInputReset]}
+            />
+          </View>
 
-        <View style={styles.row}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Brand</Text>
+          <View style={[styles.hairline, { backgroundColor: colors.border }]} />
+
+          <View style={styles.fieldRow}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              Brand
+            </Text>
             <TextInput
               value={brand}
               onChangeText={setBrand}
               placeholder="Optional"
               placeholderTextColor={colors.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: colors.text,
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
-                },
-              ]}
+              style={[styles.fieldInput, { color: colors.text }, webInputReset]}
             />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Barcode</Text>
+
+          <View style={[styles.hairline, { backgroundColor: colors.border }]} />
+
+          <View style={styles.fieldRow}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              Barcode
+            </Text>
             <TextInput
               value={barcode}
               onChangeText={setBarcode}
-              placeholder="EAN / UPC"
+              placeholder="EAN / UPC (optional)"
               placeholderTextColor={colors.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: colors.text,
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
-                },
-              ]}
+              style={[styles.fieldInput, { color: colors.text }, webInputReset]}
             />
           </View>
         </View>
 
-        {/* Move Between Storage Zones */}
-        <Text style={[styles.label, { color: colors.textSecondary }]}>Storage Zone</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
+        {/* 4. Visual Storage Zone Selector */}
+        <Text style={[typeScale.eyebrow, styles.sectionEyebrow, { color: colors.textSecondary }]}>
+          Storage Zone
+        </Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.zoneScroll}
+        >
           {locations.map((loc) => {
             const selected = locationId === loc.id;
+            const zoneImg = getZoneImageSource(loc);
             return (
               <Pressable
                 key={loc.id}
                 onPress={() => setLocationId(loc.id)}
                 style={[
-                  styles.zoneChip,
+                  styles.zonePill,
                   {
                     backgroundColor: selected ? colors.primary : colors.surface,
                     borderColor: selected ? colors.primary : colors.border,
                   },
                 ]}
               >
-                <Ionicons
-                  name={loc.icon_name}
-                  size={14}
-                  color={selected ? colors.textOnPrimary : colors.textSecondary}
-                />
+                {zoneImg ? (
+                  <Image source={zoneImg} style={styles.zoneMiniPhoto} />
+                ) : (
+                  <View
+                    style={[
+                      styles.zoneMiniIcon,
+                      {
+                        backgroundColor: selected
+                          ? 'rgba(255,255,255,0.18)'
+                          : colors.surfaceElevated,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={loc.icon_name || 'cube-outline'}
+                      size={13}
+                      color={selected ? colors.textOnPrimary : colors.primary}
+                    />
+                  </View>
+                )}
                 <Text
                   style={[
-                    styles.chipText,
+                    styles.zonePillText,
                     { color: selected ? colors.textOnPrimary : colors.text },
                   ]}
                 >
@@ -302,163 +348,274 @@ export function ProductDetailScreen({ item, onBack }) {
           })}
         </ScrollView>
 
-        {/* Expiry Date + Quick Chips */}
-        <View style={styles.labelRow}>
-          <Text style={[styles.label, { color: colors.textSecondary, marginBottom: 0 }]}>
-            Expiry Date (YYYY-MM-DD)
+        {/* 5. Expiration & Alert Card */}
+        <View style={styles.expiryHeaderRow}>
+          <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+            Expiration &amp; Alert
           </Text>
-          <Text style={[styles.previewDate, { color: colors.primary }]}>
-            {formatDisplayDate(expiryDate, settings.dateFormat)}
-          </Text>
+          {isValidDateString(expiryDate) && (
+            <Text style={[styles.expiryPreview, { color: colors.primary }]}>
+              {formatDisplayDate(expiryDate, settings.dateFormat)}
+            </Text>
+          )}
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-          {QUICK_DATE_CHIPS.map((chip) => {
-            const target = addDaysToDate(chip.days);
-            const active = expiryDate === target;
-            return (
-              <Pressable
-                key={chip.label}
-                onPress={() => setExpiryDate(target)}
+
+        <View
+          style={[
+            styles.sectionCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipRow}
+          >
+            {QUICK_DATE_CHIPS.map((chip) => {
+              const target = addDaysToDate(chip.days);
+              const active = expiryDate === target;
+              return (
+                <Pressable
+                  key={chip.label}
+                  onPress={() => {
+                    setExpiryDate(target);
+                    if (dateError) setDateError('');
+                  }}
+                  style={[
+                    styles.pillChip,
+                    {
+                      backgroundColor: active ? colors.primary : colors.surfaceElevated,
+                      borderColor: active ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.pillChipText,
+                      { color: active ? colors.textOnPrimary : colors.text },
+                    ]}
+                  >
+                    {chip.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <TextInput
+            value={expiryDate}
+            onChangeText={(val) => {
+              setExpiryDate(val);
+              if (dateError) setDateError('');
+            }}
+            placeholder="YYYY-MM-DD"
+            placeholderTextColor={colors.textMuted}
+            style={[
+              styles.inlineInput,
+              {
+                color: colors.text,
+                backgroundColor: colors.surfaceElevated,
+                borderColor: dateError ? colors.statusExpired : colors.border,
+              },
+              webInputReset,
+            ]}
+          />
+          {Boolean(dateError) && (
+            <Text style={[styles.errorText, { color: colors.statusExpired }]}>
+              {dateError}
+            </Text>
+          )}
+
+          {/* Alert Lead Days */}
+          <View style={styles.alertRow}>
+            <Text style={[styles.miniLabel, { color: colors.textSecondary, marginBottom: 0 }]}>
+              Alert before expiry
+            </Text>
+            <View style={styles.alertChips}>
+              {ALERT_PRESETS.map((d) => {
+                const active = alertDays === d;
+                return (
+                  <Pressable
+                    key={d}
+                    onPress={() => setAlertDays(d)}
+                    style={[
+                      styles.alertChip,
+                      {
+                        backgroundColor: active ? colors.primary : colors.surfaceElevated,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.alertChipText,
+                        { color: active ? colors.textOnPrimary : colors.textSecondary },
+                      ]}
+                    >
+                      {d}d
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+
+        {/* 6. Quantity & Value Card */}
+        <Text style={[typeScale.eyebrow, styles.sectionEyebrow, { color: colors.textSecondary }]}>
+          Quantity &amp; Value
+        </Text>
+        <View
+          style={[
+            styles.sectionCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.stockTopRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>
+                Quantity
+              </Text>
+              <View
                 style={[
-                  styles.dateChip,
+                  styles.stepper,
                   {
-                    backgroundColor: active ? colors.primary : colors.surfaceAccent,
-                    borderColor: active ? colors.primary : colors.border,
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.border,
                   },
                 ]}
               >
-                <Text
+                <Pressable
+                  onPress={() => setQuantity((q) => Math.max(1, q - 1))}
+                  style={styles.stepBtn}
+                >
+                  <Ionicons name="remove" size={16} color={colors.text} />
+                </Pressable>
+                <Text style={[styles.qtyNumber, { color: colors.text }]}>
+                  {quantity}
+                </Text>
+                <Pressable
+                  onPress={() => setQuantity((q) => q + 1)}
+                  style={styles.stepBtn}
+                >
+                  <Ionicons name="add" size={16} color={colors.text} />
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>
+                Unit Price ({settings.currencySymbol})
+              </Text>
+              <TextInput
+                value={unitPrice}
+                onChangeText={setUnitPrice}
+                keyboardType="decimal-pad"
+                placeholder="0.00"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.priceInput,
+                  {
+                    color: colors.text,
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.border,
+                  },
+                  webInputReset,
+                ]}
+              />
+            </View>
+          </View>
+
+          <Text style={[styles.miniLabel, { color: colors.textSecondary, marginTop: 12 }]}>
+            Unit
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipRow}
+          >
+            {UNIT_PRESETS.map((u) => {
+              const active = unit === u;
+              return (
+                <Pressable
+                  key={u}
+                  onPress={() => setUnit(u)}
                   style={[
-                    styles.chipText,
-                    { color: active ? colors.textOnPrimary : colors.primary },
+                    styles.pillChip,
+                    {
+                      backgroundColor: active ? colors.primary : colors.surfaceElevated,
+                      borderColor: active ? colors.primary : colors.border,
+                    },
                   ]}
                 >
-                  {chip.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        <TextInput
-          value={expiryDate}
-          onChangeText={(val) => {
-            setExpiryDate(val);
-            if (dateError) setDateError('');
-          }}
-          placeholder="YYYY-MM-DD"
-          placeholderTextColor={colors.textMuted}
-          style={[
-            styles.input,
-            {
-              color: colors.text,
-              backgroundColor: colors.surfaceElevated,
-              borderColor: dateError ? colors.statusExpired : colors.border,
-            },
-          ]}
-        />
-        {Boolean(dateError) && (
-          <Text style={{ color: colors.statusExpired, fontSize: 12, marginTop: -8, marginBottom: 10 }}>
-            {dateError}
-          </Text>
-        )}
-
-        {/* Quantity, Unit, Alert Threshold, Price */}
-        <View style={styles.row}>
-          <View style={{ flex: 0.8 }}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Qty</Text>
-            <TextInput
-              value={quantity}
-              onChangeText={setQuantity}
-              keyboardType="numeric"
-              style={[
-                styles.input,
-                {
-                  color: colors.text,
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
-                },
-              ]}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Unit</Text>
-            <TextInput
-              value={unit}
-              onChangeText={setUnit}
-              style={[
-                styles.input,
-                {
-                  color: colors.text,
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
-                },
-              ]}
-            />
-          </View>
+                  <Text
+                    style={[
+                      styles.pillChipText,
+                      { color: active ? colors.textOnPrimary : colors.textSecondary },
+                    ]}
+                  >
+                    {u}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
 
-        <View style={styles.row}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Alert Days Before
-            </Text>
-            <TextInput
-              value={alertDays}
-              onChangeText={setAlertDays}
-              keyboardType="numeric"
-              style={[
-                styles.input,
-                {
-                  color: colors.text,
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
-                },
-              ]}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Unit Price ({settings.currencySymbol})
-            </Text>
-            <TextInput
-              value={unitPrice}
-              onChangeText={setUnitPrice}
-              keyboardType="decimal-pad"
-              placeholder="0.00"
-              placeholderTextColor={colors.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: colors.text,
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
-                },
-              ]}
-            />
-          </View>
-        </View>
-
-        {/* Save & Delete */}
+        {/* 7. Save Changes CTA + Safe Delete Batch */}
         <Pressable
           onPress={handleSave}
           disabled={!name.trim() || saving}
-          style={[
+          style={({ pressed }) => [
             styles.saveBtn,
             { backgroundColor: name.trim() ? colors.primary : colors.border },
+            pressed && name.trim() && { opacity: 0.9 },
           ]}
         >
-          <Text style={[styles.saveBtnText, { color: colors.textOnPrimary }]}>
+          <Text style={[typeScale.pillLabel, { color: colors.textOnPrimary }]}>
             {saving ? 'Saving...' : 'Save Changes'}
           </Text>
         </Pressable>
 
-        <Pressable onPress={handleDelete} style={styles.deleteBtn}>
-          <Ionicons name="trash-outline" size={16} color={colors.statusExpired} />
-          <Text style={[styles.deleteText, { color: colors.statusExpired }]}>
-            Remove Batch Without Logging
-          </Text>
-        </Pressable>
+        {!confirmDelete ? (
+          <Pressable
+            onPress={() => setConfirmDelete(true)}
+            style={styles.deleteBtn}
+          >
+            <Ionicons name="trash-outline" size={15} color={colors.statusExpired} />
+            <Text style={[styles.deleteText, { color: colors.statusExpired }]}>
+              Remove Batch Without Logging
+            </Text>
+          </Pressable>
+        ) : (
+          <View
+            style={[
+              styles.confirmBar,
+              {
+                backgroundColor: colors.statusExpiredBg,
+                borderColor: colors.statusExpiredBorder,
+              },
+            ]}
+          >
+            <Text style={[typeScale.meta, { color: colors.statusExpired, flex: 1 }]}>
+              Remove "{name.trim() || 'this item'}" permanently?
+            </Text>
+            <Pressable
+              onPress={() => setConfirmDelete(false)}
+              style={styles.confirmCancel}
+            >
+              <Text style={[styles.confirmCancelText, { color: colors.textSecondary }]}>
+                Cancel
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={handleDelete}
+              style={[styles.confirmGo, { backgroundColor: colors.statusExpired }]}
+            >
+              <Text style={styles.confirmGoText}>Remove</Text>
+            </Pressable>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -468,96 +625,70 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 10,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  title: {
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-  },
-  subtitle: {
-    fontSize: 11,
-    marginTop: 1,
-  },
   content: {
     paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 110,
+    paddingTop: 16,
+    paddingBottom: 100,
   },
-  heroCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 14,
+  heroFrame: {
+    height: 184,
     borderRadius: 18,
     borderWidth: 1,
-    marginBottom: 14,
+    overflow: 'hidden',
+    position: 'relative',
+    marginBottom: 16,
   },
-  heroImage: {
-    width: 74,
-    height: 74,
-    borderRadius: 16,
+  heroPhoto: {
+    width: '100%',
+    height: '100%',
   },
-  heroPlaceholder: {
-    width: 74,
-    height: 74,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
+  heroBadgeTopLeft: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
   },
-  heroRight: {
-    flex: 1,
-  },
-  heroTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  heroMeta: {
-    fontSize: 12,
-    marginTop: 3,
-    marginBottom: 8,
-  },
-  photoBtnRow: {
+  heroPhotoActions: {
+    position: 'absolute',
+    bottom: 12,
+    right: 12,
     flexDirection: 'row',
     gap: 8,
   },
-  smallChip: {
+  photoOverlayPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
     borderWidth: 1,
   },
-  smallChipText: {
-    fontSize: 12,
+  photoOverlayText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  titleBlock: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 16,
+  },
+  valueBadge: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginTop: 2,
+  },
+  valueBadgeText: {
+    fontSize: 13,
     fontWeight: '700',
   },
   quickActionRow: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 18,
+    marginBottom: 20,
   },
   quickActionBtn: {
     flex: 1,
@@ -565,74 +696,178 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingVertical: 11,
+    borderRadius: 12,
     borderWidth: 1,
   },
   quickActionText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '700',
   },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 6,
+  sectionEyebrow: {
+    marginBottom: 8,
+    marginLeft: 2,
   },
-  labelRow: {
+  groupedCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: 'hidden',
+    marginBottom: 18,
+  },
+  fieldRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 10,
+  },
+  fieldLabel: {
+    width: 62,
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  fieldInput: {
+    flex: 1,
+    fontSize: 14,
+    padding: 0,
+  },
+  hairline: {
+    height: 1,
+    marginLeft: 14,
+  },
+  zoneScroll: {
+    gap: 8,
+    paddingBottom: 4,
+    marginBottom: 18,
+  },
+  zonePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingLeft: 5,
+    paddingRight: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  zoneMiniPhoto: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+  },
+  zoneMiniIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zonePillText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  expiryHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: 8,
+    marginHorizontal: 2,
   },
-  previewDate: {
+  expiryPreview: {
     fontSize: 12,
     fontWeight: '700',
   },
-  input: {
+  sectionCard: {
+    borderRadius: 14,
     borderWidth: 1,
-    borderRadius: 13,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    fontSize: 14,
-    marginBottom: 12,
+    padding: 13,
+    marginBottom: 18,
   },
-  row: {
+  chipRow: {
+    gap: 7,
+    marginBottom: 10,
+  },
+  pillChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  pillChipText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  inlineInput: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13.5,
+  },
+  errorText: {
+    fontSize: 11.5,
+    marginTop: 6,
+    fontWeight: '600',
+  },
+  alertRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  alertChips: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  alertChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  alertChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  stockTopRow: {
     flexDirection: 'row',
     gap: 10,
   },
-  chipScroll: {
-    marginBottom: 12,
+  miniLabel: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    marginBottom: 6,
   },
-  zoneChip: {
+  stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'space-between',
+    borderRadius: 10,
+    borderWidth: 1,
+    height: 40,
+    paddingHorizontal: 4,
+  },
+  stepBtn: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyNumber: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  priceInput: {
+    borderWidth: 1,
+    borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    marginRight: 8,
-  },
-  dateChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-    marginRight: 8,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '600',
+    height: 40,
+    fontSize: 13.5,
   },
   saveBtn: {
     paddingVertical: 15,
-    borderRadius: 16,
+    borderRadius: 12,
     alignItems: 'center',
-    marginTop: 6,
-  },
-  saveBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
   },
   deleteBtn: {
     flexDirection: 'row',
@@ -643,7 +878,34 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   deleteText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
+  },
+  confirmBar: {
+    marginTop: 12,
+    padding: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  confirmCancel: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  confirmCancelText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  confirmGo: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  confirmGoText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#F5F0E6',
   },
 });
