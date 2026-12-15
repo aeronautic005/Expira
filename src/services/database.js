@@ -685,6 +685,35 @@ export async function deleteInventoryItem(itemId) {
   );
 }
 
+export async function clearItemLogs() {
+  if (Platform.OS === 'web') {
+    const store = await readWebStore();
+    store.item_logs = [];
+    await writeWebStore(store);
+    return;
+  }
+
+  const db = await getSqliteDb();
+  await db.execAsync('DELETE FROM item_logs;');
+}
+
+export async function resetLocalDatabase() {
+  if (Platform.OS === 'web') {
+    const fresh = createStarterSeed();
+    await writeWebStore(fresh);
+    return;
+  }
+
+  const db = await getSqliteDb();
+  await db.execAsync(`
+    DELETE FROM item_logs;
+    DELETE FROM inventory_items;
+    DELETE FROM products;
+    DELETE FROM storage_locations;
+  `);
+  await initDatabase();
+}
+
 export async function getPendingSyncBatch() {
   if (Platform.OS === 'web') {
     const store = await readWebStore();

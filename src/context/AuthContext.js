@@ -118,6 +118,18 @@ export function AuthProvider({ children }) {
     return true;
   };
 
+  const updateDisplayName = async (nextName) => {
+    const clean = nextName.trim();
+    if (!clean || !user) return;
+    const updated = { ...user, name: clean };
+    setUser(updated);
+    if (user.isGuest) {
+      await AsyncStorage.setItem(GUEST_USER_KEY, JSON.stringify(updated)).catch(() => {});
+    } else if (isSupabaseConfigured && supabase) {
+      await supabase.auth.updateUser({ data: { name: clean } }).catch(() => {});
+    }
+  };
+
   const signOut = async () => {
     setAuthError('');
     if (isSupabaseConfigured && supabase && !user?.isGuest) {
@@ -137,6 +149,7 @@ export function AuthProvider({ children }) {
       continueAsGuest,
       signInWithEmail,
       signUpWithEmail,
+      updateDisplayName,
       signOut,
     }),
     [user, loading, authError]

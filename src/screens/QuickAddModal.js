@@ -58,10 +58,10 @@ export function QuickAddModal({ visible, defaultLocationId = null, onClose }) {
   const [lookupBanner, setLookupBanner] = useState(null);
 
   useEffect(() => {
-    if (visible && defaultLocationId) {
-      setLocationId(defaultLocationId);
+    if (visible) {
+      setLocationId(defaultLocationId || settings.defaultLocationId || locations[0]?.id || 'loc-pantry');
     }
-  }, [visible, defaultLocationId]);
+  }, [visible, defaultLocationId, settings.defaultLocationId]);
 
   const effectiveLocationId =
     locations.find((l) => l.id === locationId)?.id || locations[0]?.id || 'loc-pantry';

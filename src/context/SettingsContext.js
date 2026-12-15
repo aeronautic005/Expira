@@ -30,6 +30,7 @@ const DEFAULT_SETTINGS = {
   currencyCode: 'USD',
   dateFormat: 'MMM DD, YYYY',
   defaultAlertDays: 7,
+  defaultLocationId: 'loc-pantry',
   notificationsEnabled: true,
   dailyDigestEnabled: true,
   dailyDigestHour: 9,

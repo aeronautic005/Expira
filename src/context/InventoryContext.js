@@ -1,11 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  clearItemLogs,
   createLocation,
   createProductAndItem,
   deleteInventoryItem,
   deleteLocation as dbDeleteLocation,
   initDatabase,
   loadAllData,
+  resetLocalDatabase,
   resolveAndRemoveItem,
   updateInventoryItemAndProduct,
   updateInventoryItemQuantity,
@@ -188,6 +190,16 @@ export function InventoryProvider({ children }) {
     triggerSync();
   };
 
+  const clearHistory = async () => {
+    await clearItemLogs();
+    await refresh();
+  };
+
+  const resetAllData = async () => {
+    await resetLocalDatabase();
+    await refresh();
+  };
+
   const value = useMemo(
     () => ({
       ready,
@@ -206,6 +218,8 @@ export function InventoryProvider({ children }) {
       resolveItem,
       updateItem,
       deleteItem,
+      clearHistory,
+      resetAllData,
     }),
     [ready, locations, products, enrichedItems, logs, summary, syncState, refresh, triggerSync]
   );
