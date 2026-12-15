@@ -15,7 +15,6 @@ import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { BrandHeader } from '../components/BrandHeader';
-import { BotanicalWatermark } from '../components/BotanicalWatermark';
 import { StatusBadge } from '../components/StatusBadge';
 import { AddLocationModal } from '../components/AddLocationModal';
 import { DepleteModal } from '../components/DepleteModal';
@@ -42,12 +41,11 @@ function getTimeGreeting() {
 export function DashboardScreen({
   onOpenLocation,
   onOpenExpiring,
-  onOpenReports,
   onSelectItem,
 }) {
   const { colors, isDark } = useTheme();
   const { user } = useAuth();
-  const { locations, items, logs, summary, addLocation, resolveItem } = useInventory();
+  const { locations, items, summary, addLocation, resolveItem } = useInventory();
   const { settings } = useSettings();
 
   const [query, setQuery] = useState('');
@@ -116,19 +114,6 @@ export function DashboardScreen({
       return name.includes(q) || brand.includes(q) || loc.includes(q);
     });
   }, [query, items]);
-
-  // Live insight copy for the bottom editorial banner
-  const insightMeta = useMemo(() => {
-    const consumed = logs
-      .filter((l) => l.action === 'CONSUMED')
-      .reduce((acc, l) => acc + (Number(l.quantity) || 1), 0);
-    const total = logs.reduce((acc, l) => acc + (Number(l.quantity) || 1), 0);
-    if (total > 0) {
-      const pct = Math.round((consumed / total) * 100);
-      return `${pct}% saved · View reports & exports`;
-    }
-    return `${summary.total} active batches · View reports`;
-  }, [logs, summary.total]);
 
   const attentionCount = summary.expired + summary.expiringSoon;
   const heroHeadline =
@@ -731,29 +716,6 @@ export function DashboardScreen({
                 ))}
               </View>
             )}
-
-            {/* Editorial Insight Card */}
-            <Pressable
-              onPress={onOpenReports}
-              style={({ pressed }) => [
-                styles.editorialCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-                pressed && { opacity: 0.9 },
-              ]}
-            >
-              <View style={styles.editorialIconBox}>
-                <BotanicalWatermark color={colors.primary} opacity={0.45} size={54} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[typeScale.cardSerif, { color: colors.text }]}>
-                  Track mindfully.{'\n'}Waste less.
-                </Text>
-                <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 4 }]}>
-                  {insightMeta}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-            </Pressable>
           </>
         )}
       </ScrollView>
@@ -916,21 +878,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13.5,
     padding: 0,
-  },
-  editorialCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 15,
-    paddingHorizontal: 14,
-  },
-  editorialIconBox: {
-    width: 54,
-    height: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   resultsBlock: {
     marginTop: 2,
