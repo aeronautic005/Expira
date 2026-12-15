@@ -34,6 +34,7 @@ export function WelcomeAuthScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const webInputReset = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
@@ -183,9 +184,20 @@ export function WelcomeAuthScreen() {
               onChangeText={setPassword}
               placeholder="Password"
               placeholderTextColor={colors.textMuted}
-              secureTextEntry
+              secureTextEntry={!showPassword}
               style={[styles.input, { color: colors.text }, webInputReset]}
             />
+            <Pressable
+              onPress={() => setShowPassword((prev) => !prev)}
+              hitSlop={8}
+              accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+            >
+              <Ionicons
+                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                size={18}
+                color={colors.textSecondary}
+              />
+            </Pressable>
           </View>
         </View>
 
