@@ -319,32 +319,6 @@ export function MonthlyTrendChart({ logs = [] }) {
       {/* SVG Plot Area */}
       <View style={styles.barWrap}>
         <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
-          {/* Selected Month Subtle Vertical Axis Guide + Baseline Dot */}
-          {months.map((m, idx) => {
-            if (m.key !== activeMonth.key) return null;
-            const centerX = leftPad + idx * groupWidth + groupWidth / 2;
-            return (
-              <G key={`guide-${m.key}`}>
-                <Line
-                  x1={centerX}
-                  y1={topPad}
-                  x2={centerX}
-                  y2={baselineY}
-                  stroke={colors.primary}
-                  strokeOpacity={0.28}
-                  strokeDasharray="2 3"
-                  strokeWidth={1.2}
-                />
-                <Circle
-                  cx={centerX}
-                  cy={baselineY}
-                  r={2.5}
-                  fill={colors.primary}
-                />
-              </G>
-            );
-          })}
-
           {/* Y-Axis Labels & Horizontal Guides */}
           {[
             { y: topPad, label: String(yMax) },
@@ -374,35 +348,69 @@ export function MonthlyTrendChart({ logs = [] }) {
             </G>
           ))}
 
-          {/* Bars per Month (dead-center when single bar, symmetrically paired when both exist) */}
+          {/* Bars per Month (Selected month at 100% opacity + floating count; others gently dimmed) */}
           {months.map((m, idx) => {
             const centerX = leftPad + idx * groupWidth + groupWidth / 2;
+            const isSelected = m.key === activeMonth.key;
+            const barOpacity = isSelected ? 1 : 0.4;
             const consumedH = m.consumed > 0 ? Math.max(8, (m.consumed / yMax) * plotHeight) : 0;
             const discardedH = m.discarded > 0 ? Math.max(8, (m.discarded / yMax) * plotHeight) : 0;
             const both = consumedH > 0 && discardedH > 0;
+            const consumedX = both ? centerX - barWidth - 1.5 : centerX - barWidth / 2;
+            const discardedX = both ? centerX + 1.5 : centerX - barWidth / 2;
 
             return (
               <G key={m.key}>
                 {consumedH > 0 && (
-                  <Rect
-                    x={both ? centerX - barWidth - 1.5 : centerX - barWidth / 2}
-                    y={baselineY - consumedH}
-                    width={barWidth}
-                    height={consumedH}
-                    rx={4}
-                    fill={colors.statusValid}
-                  />
+                  <>
+                    {isSelected && (
+                      <SvgText
+                        x={consumedX + barWidth / 2}
+                        y={baselineY - consumedH - 5}
+                        fontSize={9.5}
+                        fontWeight="700"
+                        fill={colors.statusValid}
+                        textAnchor="middle"
+                      >
+                        {m.consumed}
+                      </SvgText>
+                    )}
+                    <Rect
+                      x={consumedX}
+                      y={baselineY - consumedH}
+                      width={barWidth}
+                      height={consumedH}
+                      rx={4}
+                      fill={colors.statusValid}
+                      opacity={barOpacity}
+                    />
+                  </>
                 )}
 
                 {discardedH > 0 && (
-                  <Rect
-                    x={both ? centerX + 1.5 : centerX - barWidth / 2}
-                    y={baselineY - discardedH}
-                    width={barWidth}
-                    height={discardedH}
-                    rx={4}
-                    fill={colors.statusExpired}
-                  />
+                  <>
+                    {isSelected && (
+                      <SvgText
+                        x={discardedX + barWidth / 2}
+                        y={baselineY - discardedH - 5}
+                        fontSize={9.5}
+                        fontWeight="700"
+                        fill={colors.statusExpired}
+                        textAnchor="middle"
+                      >
+                        {m.discarded}
+                      </SvgText>
+                    )}
+                    <Rect
+                      x={discardedX}
+                      y={baselineY - discardedH}
+                      width={barWidth}
+                      height={discardedH}
+                      rx={4}
+                      fill={colors.statusExpired}
+                      opacity={barOpacity}
+                    />
+                  </>
                 )}
               </G>
             );
