@@ -144,7 +144,7 @@ export function ReportsScreen({ onSelectItem }) {
           </Text>
         </View>
 
-        {/* 1. Magazine-Style Editorial Efficiency Score Card */}
+        {/* 1. Clean Editorial Efficiency Score Card */}
         <View
           style={[
             styles.impactHero,
@@ -154,104 +154,78 @@ export function ReportsScreen({ onSelectItem }) {
             },
           ]}
         >
-          {/* Top Asymmetric Header: Giant Serif Score + Double-Ring Logged Medal */}
-          <View style={styles.scoreTopRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
-                Efficiency Score
-              </Text>
-
-              <View style={styles.scoreHeroLine}>
-                <Text
-                  style={[
-                    styles.scoreBigNum,
-                    { color: colors.text, fontFamily: SERIF_FONT },
-                  ]}
-                >
-                  {stats.totalLogged > 0 ? `${stats.savedPct}%` : '—'}
-                </Text>
-                <View
-                  style={[
-                    styles.rankBadge,
-                    {
-                      backgroundColor:
-                        stats.totalLogged === 0
-                          ? colors.surfaceAccent
-                          : stats.savedPct >= 75
-                          ? colors.statusValidBg
-                          : stats.savedPct >= 45
-                          ? colors.statusSoonBg
-                          : colors.statusExpiredBg,
-                      borderColor:
-                        stats.totalLogged === 0
-                          ? colors.borderStrong
-                          : stats.savedPct >= 75
-                          ? colors.statusValidBorder
-                          : stats.savedPct >= 45
-                          ? colors.statusSoonBorder
-                          : colors.statusExpiredBorder,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.rankBadgeText,
-                      {
-                        color:
-                          stats.totalLogged === 0
-                            ? colors.textSecondary
-                            : stats.savedPct >= 75
-                            ? colors.statusValid
-                            : stats.savedPct >= 45
-                            ? colors.statusSoon
-                            : colors.statusExpired,
-                      },
-                    ]}
-                  >
-                    {stats.totalLogged === 0
-                      ? 'READY TO TRACK'
-                      : stats.savedPct >= 75
-                      ? 'MINDFUL KEEPER'
-                      : stats.savedPct >= 45
-                      ? 'STEADY PROGRESS'
-                      : 'RESCUE FOCUS'}
-                  </Text>
-                </View>
-              </View>
-
-              <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 4 }]}>
-                {stats.totalLogged === 0
-                  ? 'Finish or discard items to measure your pantry efficiency.'
-                  : stats.consumedCount > 0
-                  ? `${stats.consumedCount} of ${stats.totalLogged} finished units used in time.`
-                  : `${stats.discardedCount} ${
-                      stats.discardedCount === 1 ? 'unit' : 'units'
-                    } discarded — use Watchlist to rescue the next batch.`}
-              </Text>
-            </View>
-
-            {/* Editorial Double-Ring Logged Medal */}
+          {/* Top Header Row: Eyebrow Left + Rank Pill Right */}
+          <View style={styles.scoreHeaderRow}>
+            <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+              Efficiency Score
+            </Text>
             <View
               style={[
-                styles.medalOuter,
-                { borderColor: colors.borderStrong },
+                styles.rankBadge,
+                {
+                  backgroundColor:
+                    stats.totalLogged === 0
+                      ? colors.surfaceAccent
+                      : stats.savedPct >= 75
+                      ? colors.statusValidBg
+                      : stats.savedPct >= 45
+                      ? colors.statusSoonBg
+                      : colors.statusExpiredBg,
+                  borderColor:
+                    stats.totalLogged === 0
+                      ? colors.borderStrong
+                      : stats.savedPct >= 75
+                      ? colors.statusValidBorder
+                      : stats.savedPct >= 45
+                      ? colors.statusSoonBorder
+                      : colors.statusExpiredBorder,
+                },
               ]}
             >
-              <View
+              <Text
                 style={[
-                  styles.medalInner,
-                  { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
+                  styles.rankBadgeText,
+                  {
+                    color:
+                      stats.totalLogged === 0
+                        ? colors.textSecondary
+                        : stats.savedPct >= 75
+                        ? colors.statusValid
+                        : stats.savedPct >= 45
+                        ? colors.statusSoon
+                        : colors.statusExpired,
+                  },
                 ]}
               >
-                <Text style={[styles.medalNum, { color: colors.text, fontFamily: SERIF_FONT }]}>
-                  {stats.totalLogged}
-                </Text>
-                <Text style={[styles.medalLabel, { color: colors.textSecondary }]}>
-                  LOGGED
-                </Text>
-              </View>
+                {stats.totalLogged === 0
+                  ? 'READY TO TRACK'
+                  : stats.savedPct >= 75
+                  ? 'MINDFUL KEEPER'
+                  : stats.savedPct >= 45
+                  ? 'STEADY PROGRESS'
+                  : 'RESCUE FOCUS'}
+              </Text>
             </View>
           </View>
+
+          {/* Big Serif Percentage + Full-Width Insight Copy */}
+          <Text
+            style={[
+              styles.scoreBigNum,
+              { color: colors.text, fontFamily: SERIF_FONT },
+            ]}
+          >
+            {stats.totalLogged > 0 ? `${stats.savedPct}%` : '—'}
+          </Text>
+          <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 4 }]}>
+            {stats.totalLogged === 0
+              ? 'Finish or discard items to measure your pantry efficiency.'
+              : stats.consumedCount > 0
+              ? `${stats.consumedCount} of ${stats.totalLogged} finished units used in time.`
+              : `${stats.discardedCount} ${
+                  stats.discardedCount === 1 ? 'unit' : 'units'
+                } discarded — use Watchlist to rescue the next batch.`}
+          </Text>
 
           {/* Proportional Split Ratio Bar */}
           <View style={styles.ratioBlock}>
@@ -784,20 +758,15 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     paddingHorizontal: 18,
-    paddingTop: 18,
+    paddingTop: 16,
     paddingBottom: 16,
     marginBottom: 18,
   },
-  scoreTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  scoreHeroLine: {
+  scoreHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 4,
+    justifyContent: 'space-between',
+    marginBottom: 8,
   },
   scoreBigNum: {
     fontSize: 42,
@@ -814,33 +783,6 @@ const styles = StyleSheet.create({
     fontSize: 8.5,
     fontWeight: '700',
     letterSpacing: 1.1,
-  },
-  medalOuter: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    borderWidth: 1,
-    padding: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  medalInner: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 28,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  medalNum: {
-    fontSize: 18,
-    lineHeight: 20,
-  },
-  medalLabel: {
-    fontSize: 7.5,
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginTop: 1,
   },
   ratioBlock: {
     marginTop: 16,
