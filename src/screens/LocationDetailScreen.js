@@ -284,8 +284,7 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
                 style={[
                   typeScale.eyebrow,
                   {
-                    color:
-                      metrics.atRiskCount > 0 ? colors.statusSoon : colors.statusValid,
+                    color: colors.textSecondary,
                     marginBottom: 4,
                   },
                 ]}
@@ -483,14 +482,7 @@ export function LocationDetailScreen({ location = null, onBack, onSelectItem }) 
                 <Text
                   style={[
                     typeScale.eyebrow,
-                    {
-                      color:
-                        section.key === 'EXPIRED'
-                          ? colors.statusExpired
-                          : section.key === 'NEXT_3'
-                          ? colors.statusSoon
-                          : colors.textSecondary,
-                    },
+                    { color: colors.textSecondary },
                   ]}
                 >
                   {section.label} ({section.items.length})
