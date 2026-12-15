@@ -8,6 +8,7 @@ import { SettingsProvider } from './src/context/SettingsContext';
 import { InventoryProvider } from './src/context/InventoryContext';
 import { PhoneFrame } from './src/components/PhoneFrame';
 import { FloatingNavBar } from './src/components/FloatingNavBar';
+import { SplashScreen } from './src/components/SplashScreen';
 import { WelcomeAuthScreen } from './src/screens/WelcomeAuthScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { LocationDetailScreen } from './src/screens/LocationDetailScreen';
@@ -20,16 +21,18 @@ function ExpiraShell() {
   const { colors, isDark } = useTheme();
   const { user, loading } = useAuth();
 
+  const [showSplash, setShowSplash] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
 
-  if (loading) {
+  if (showSplash || loading) {
     return (
-      <View style={[styles.loader, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+      <PhoneFrame screenBg={isDark ? '#161913' : '#3B4431'}>
+        <StatusBar style="light" />
+        <SplashScreen onFinish={() => setShowSplash(false)} />
+      </PhoneFrame>
     );
   }
 

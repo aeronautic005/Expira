@@ -6,15 +6,16 @@ import { useTheme } from '../theme/ThemeContext';
  * When viewed in a desktop browser or VS Code Simple Browser, automatically frames
  * the app in a clean 390x844 phone-sized viewport. On real phones, renders full-screen.
  */
-export function PhoneFrame({ children }) {
+export function PhoneFrame({ children, screenBg = null }) {
   const { width, height } = useWindowDimensions();
   const { colors, isDark } = useTheme();
+  const resolvedBg = screenBg || colors.background;
 
   const shouldFrame = Platform.OS === 'web' && width > 520;
 
   if (!shouldFrame) {
     return (
-      <View style={[styles.fullScreen, { backgroundColor: colors.background }]}>
+      <View style={[styles.fullScreen, { backgroundColor: resolvedBg }]}>
         {children}
       </View>
     );
@@ -34,7 +35,7 @@ export function PhoneFrame({ children }) {
           styles.phoneBezel,
           {
             height: frameHeight,
-            backgroundColor: colors.background,
+            backgroundColor: resolvedBg,
             borderColor: '#111317',
           },
         ]}
