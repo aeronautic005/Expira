@@ -1,8 +1,8 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
-import { SERIF_FONT } from '../theme/typography';
+import { SERIF_FONT, typeScale } from '../theme/typography';
 
 /**
  * Creative 180° Architectural Semi-Circle Efficiency Gauge with delicate rim ticks
@@ -239,7 +239,10 @@ export function DonutChart({
 }
 
 /**
- * 6-Month Grouped Bar Chart with subtle hairline guides & value labels.
+ * Clean, Interactive 6-Month Activity Chart:
+ * - Smart Y-axis floor (min scale 4) so 1 unit doesn't look like a 100% spike
+ * - Subtle numeric Y-axis labels & crisp dashed guidelines
+ * - Interactive month selector pills at the bottom showing exact breakdown
  */
 export function MonthlyTrendChart({ logs = [] }) {
   const { colors } = useTheme();
@@ -273,115 +276,152 @@ export function MonthlyTrendChart({ logs = [] }) {
     else bucket.discarded += Number(log.quantity) || 1;
   }
 
-  const maxVal = Math.max(
-    1,
-    ...months.map((m) => Math.max(m.consumed, m.discarded))
-  );
+  const [selectedKey, setSelectedKey] = useState(months[months.length - 1].key);
+  const activeMonth = months.find((m) => m.key === selectedKey) || months[months.length - 1];
+
+  const rawMax = Math.max(...months.map((m) => Math.max(m.consumed, m.discarded)));
+  const yMax = Math.max(4, Math.ceil(rawMax / 2) * 2);
+  const yMid = Math.round(yMax / 2);
 
   const chartWidth = 300;
-  const chartHeight = 132;
-  const topPad = 18;
-  const plotHeight = 84;
+  const leftPad = 24;
+  const plotWidth = chartWidth - leftPad - 6;
+  const topPad = 14;
+  const plotHeight = 90;
   const baselineY = topPad + plotHeight;
-  const groupWidth = chartWidth / months.length;
-  const barWidth = 11;
+  const chartHeight = baselineY + 8;
+  const groupWidth = plotWidth / months.length;
+  const barWidth = 10;
 
   return (
-    <View style={styles.barWrap}>
-      <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
-        {/* Subtle horizontal guide lines */}
-        <Line
-          x1={0}
-          y1={topPad}
-          x2={chartWidth}
-          y2={topPad}
-          stroke={colors.border}
-          strokeDasharray="3 3"
-          strokeWidth={1}
-        />
-        <Line
-          x1={0}
-          y1={topPad + plotHeight / 2}
-          x2={chartWidth}
-          y2={topPad + plotHeight / 2}
-          stroke={colors.border}
-          strokeDasharray="3 3"
-          strokeWidth={1}
-        />
-        <Line
-          x1={0}
-          y1={baselineY}
-          x2={chartWidth}
-          y2={baselineY}
-          stroke={colors.borderStrong}
-          strokeWidth={1}
-        />
+    <View>
+      {/* Selected Month Summary Pill */}
+      <View
+        style={[
+          styles.monthSummaryRow,
+          { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[typeScale.zoneTitle, { color: colors.text }]}>
+          {activeMonth.label}
+        </Text>
+        <View style={styles.monthSummaryStats}>
+          <Text style={[styles.monthStatText, { color: colors.statusValid }]}>
+            {activeMonth.consumed} used
+          </Text>
+          <Text style={[styles.monthStatDot, { color: colors.textMuted }]}>·</Text>
+          <Text style={[styles.monthStatText, { color: colors.statusExpired }]}>
+            {activeMonth.discarded} wasted
+          </Text>
+        </View>
+      </View>
 
-        {months.map((m, idx) => {
-          const centerX = idx * groupWidth + groupWidth / 2;
-          const consumedH = m.consumed > 0 ? Math.max(8, (m.consumed / maxVal) * plotHeight) : 4;
-          const discardedH = m.discarded > 0 ? Math.max(8, (m.discarded / maxVal) * plotHeight) : 4;
-
-          return (
-            <G key={m.key}>
-              {m.consumed > 0 && (
-                <SvgText
-                  x={centerX - barWidth / 2 - 2}
-                  y={baselineY - consumedH - 4}
-                  fontSize={9}
-                  fontWeight="700"
-                  fill={colors.statusValid}
-                  textAnchor="middle"
-                >
-                  {m.consumed}
-                </SvgText>
-              )}
-              <Rect
-                x={centerX - barWidth - 2}
-                y={baselineY - consumedH}
-                width={barWidth}
-                height={consumedH}
-                rx={4}
-                fill={m.consumed > 0 ? colors.statusValid : colors.borderStrong}
-                opacity={m.consumed > 0 ? 1 : 0.35}
-              />
-
-              {m.discarded > 0 && (
-                <SvgText
-                  x={centerX + barWidth / 2 + 2}
-                  y={baselineY - discardedH - 4}
-                  fontSize={9}
-                  fontWeight="700"
-                  fill={colors.statusExpired}
-                  textAnchor="middle"
-                >
-                  {m.discarded}
-                </SvgText>
-              )}
-              <Rect
-                x={centerX + 2}
-                y={baselineY - discardedH}
-                width={barWidth}
-                height={discardedH}
-                rx={4}
-                fill={m.discarded > 0 ? colors.statusExpired : colors.borderStrong}
-                opacity={m.discarded > 0 ? 1 : 0.35}
-              />
-
+      {/* SVG Plot Area */}
+      <View style={styles.barWrap}>
+        <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
+          {/* Y-Axis Labels & Horizontal Guides */}
+          {[
+            { y: topPad, label: String(yMax) },
+            { y: topPad + plotHeight / 2, label: String(yMid) },
+            { y: baselineY, label: '0' },
+          ].map((g, i) => (
+            <G key={i}>
               <SvgText
-                x={centerX}
-                y={chartHeight - 6}
-                fontSize={10.5}
+                x={leftPad - 7}
+                y={g.y + 3}
+                fontSize={9}
                 fontWeight="600"
-                fill={colors.textSecondary}
-                textAnchor="middle"
+                fill={colors.textMuted}
+                textAnchor="end"
+              >
+                {g.label}
+              </SvgText>
+              <Line
+                x1={leftPad}
+                y1={g.y}
+                x2={chartWidth - 4}
+                y2={g.y}
+                stroke={i === 2 ? colors.borderStrong : colors.border}
+                strokeDasharray={i === 2 ? undefined : '3 3'}
+                strokeWidth={1}
+              />
+            </G>
+          ))}
+
+          {/* Bars per Month */}
+          {months.map((m, idx) => {
+            const centerX = leftPad + idx * groupWidth + groupWidth / 2;
+            const isSelected = m.key === activeMonth.key;
+            const consumedH = m.consumed > 0 ? Math.max(6, (m.consumed / yMax) * plotHeight) : 0;
+            const discardedH = m.discarded > 0 ? Math.max(6, (m.discarded / yMax) * plotHeight) : 0;
+
+            return (
+              <G key={m.key}>
+                {/* Subtle vertical column highlight for selected month */}
+                {isSelected && (
+                  <Rect
+                    x={centerX - groupWidth * 0.38}
+                    y={topPad - 4}
+                    width={groupWidth * 0.76}
+                    height={plotHeight + 4}
+                    rx={8}
+                    fill={colors.surfaceAccent}
+                    opacity={0.75}
+                  />
+                )}
+
+                {consumedH > 0 && (
+                  <Rect
+                    x={centerX - barWidth - 1.5}
+                    y={baselineY - consumedH}
+                    width={barWidth}
+                    height={consumedH}
+                    rx={4}
+                    fill={colors.statusValid}
+                  />
+                )}
+
+                {discardedH > 0 && (
+                  <Rect
+                    x={centerX + 1.5}
+                    y={baselineY - discardedH}
+                    width={barWidth}
+                    height={discardedH}
+                    rx={4}
+                    fill={colors.statusExpired}
+                  />
+                )}
+              </G>
+            );
+          })}
+        </Svg>
+      </View>
+
+      {/* Interactive Month Selector Row */}
+      <View style={[styles.monthLabelsRow, { paddingLeft: 20 }]}>
+        {months.map((m) => {
+          const isSelected = m.key === activeMonth.key;
+          return (
+            <Pressable
+              key={m.key}
+              onPress={() => setSelectedKey(m.key)}
+              style={[
+                styles.monthBtn,
+                isSelected && { backgroundColor: colors.primary },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.monthBtnText,
+                  { color: isSelected ? colors.textOnPrimary : colors.textSecondary },
+                ]}
               >
                 {m.label}
-              </SvgText>
-            </G>
+              </Text>
+            </Pressable>
           );
         })}
-      </Svg>
+      </View>
     </View>
   );
 }
@@ -448,6 +488,44 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   barWrap: {
-    marginTop: 4,
+    marginTop: 6,
+  },
+  monthSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  monthSummaryStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  monthStatText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  monthStatDot: {
+    fontSize: 12,
+  },
+  monthLabelsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 6,
+  },
+  monthBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 5,
+    borderRadius: 999,
+    marginHorizontal: 2,
+  },
+  monthBtnText: {
+    fontSize: 10.5,
+    fontWeight: '700',
   },
 });

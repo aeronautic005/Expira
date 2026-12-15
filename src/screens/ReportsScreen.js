@@ -369,14 +369,9 @@ export function ReportsScreen({ onSelectItem }) {
               ]}
             >
               <View style={styles.cardHeaderRow}>
-                <View>
-                  <Text style={[typeScale.cardSerif, { color: colors.text }]}>
-                    6-Month Activity
-                  </Text>
-                  <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 2 }]}>
-                    Monthly consumed vs. discarded units
-                  </Text>
-                </View>
+                <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+                  6-Month Activity
+                </Text>
                 <View style={styles.miniLegend}>
                   <View style={styles.miniLegendItem}>
                     <View style={[styles.dot, { backgroundColor: colors.statusValid }]} />
@@ -873,13 +868,14 @@ const styles = StyleSheet.create({
   },
   cardHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 12,
   },
   miniLegend: {
-    gap: 4,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   miniLegendItem: {
     flexDirection: 'row',
