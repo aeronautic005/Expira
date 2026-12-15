@@ -278,12 +278,16 @@ const styles = StyleSheet.create({
   wordmark: {
     fontSize: 22,
     letterSpacing: 5,
+    paddingLeft: 5,
+    textAlign: 'center',
     marginTop: 8,
   },
   submark: {
     fontSize: 8.5,
     fontWeight: '600',
     letterSpacing: 2.2,
+    paddingLeft: 2.2,
+    textAlign: 'center',
     marginTop: 3,
   },
   themeBtn: {

@@ -174,12 +174,16 @@ const styles = StyleSheet.create({
     fontSize: 40,
     fontWeight: '400',
     letterSpacing: 9,
+    paddingLeft: 9,
+    textAlign: 'center',
     marginTop: 18,
   },
   submark: {
     fontSize: 10,
     fontWeight: '600',
     letterSpacing: 3.4,
+    paddingLeft: 3.4,
+    textAlign: 'center',
     marginTop: 8,
   },
   centerRule: {
@@ -191,6 +195,7 @@ const styles = StyleSheet.create({
   motto: {
     fontSize: 12,
     letterSpacing: 0.8,
+    paddingLeft: 0.8,
     textAlign: 'center',
   },
   bottomBlock: {
@@ -201,6 +206,7 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '600',
     letterSpacing: 2.2,
+    paddingLeft: 2.2,
     textAlign: 'center',
     marginBottom: 10,
   },
