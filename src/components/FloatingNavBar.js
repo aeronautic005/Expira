@@ -49,18 +49,23 @@ export function FloatingNavBar({ activeTab, onSelectTab, onPressAdd }) {
     <View style={[styles.bar, { backgroundColor: colors.dockBg, paddingBottom: bottomPad }]}>
       {LEFT_TABS.map(renderTab)}
 
-      <Pressable
-        onPress={onPressAdd}
-        accessibilityRole="button"
-        accessibilityLabel="Add item"
-        style={({ pressed }) => [
-          styles.addBtn,
-          { backgroundColor: colors.fabBg, borderColor: colors.dockIconActive },
-          pressed && { transform: [{ scale: 0.94 }] },
-        ]}
-      >
-        <Ionicons name="add" size={24} color={colors.fabIcon} />
-      </Pressable>
+      <View style={styles.addSlot}>
+        <Pressable
+          onPress={onPressAdd}
+          accessibilityRole="button"
+          accessibilityLabel="Add item"
+          style={({ pressed }) => [
+            styles.addBtn,
+            {
+              backgroundColor: colors.dockBg,
+              borderColor: colors.background,
+            },
+            pressed && { transform: [{ scale: 0.93 }] },
+          ]}
+        >
+          <Ionicons name="add" size={26} color={colors.fabIcon} />
+        </Pressable>
+      </View>
 
       {RIGHT_TABS.map(renderTab)}
     </View>
@@ -81,6 +86,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
+    overflow: 'visible',
   },
   tabBtn: {
     flex: 1,
@@ -93,13 +99,23 @@ const styles = StyleSheet.create({
     fontSize: 9,
     letterSpacing: 0.9,
   },
-  addBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1.2,
+  addSlot: {
+    width: 68,
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: 4,
+  },
+  addBtn: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 4,
+    marginTop: -30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 6,
   },
 });
