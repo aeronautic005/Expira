@@ -144,12 +144,12 @@ export function ReportsScreen({ onSelectItem }) {
           </Text>
         </View>
 
-        {/* 1. Warm Parchment Editorial Impact Card (lifted off the sand canvas) */}
+        {/* 1. Editorial Impact Card (matching warm stone surface) */}
         <View
           style={[
             styles.impactHero,
             {
-              backgroundColor: colors.surfaceElevated,
+              backgroundColor: colors.surface,
               borderColor: colors.border,
             },
           ]}
@@ -161,7 +161,7 @@ export function ReportsScreen({ onSelectItem }) {
             <View
               style={[
                 styles.impactPill,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
               ]}
             >
               <Text style={[styles.impactPillText, { color: colors.textSecondary }]}>
@@ -173,7 +173,7 @@ export function ReportsScreen({ onSelectItem }) {
           <ImpactGauge
             consumed={stats.consumedCount}
             discarded={stats.discardedCount}
-            trackColor={isDark ? 'rgba(242, 236, 225, 0.14)' : '#D7CAB7'}
+            trackColor={isDark ? 'rgba(242, 236, 225, 0.14)' : '#C8B8A2'}
             savedColor={colors.statusValid}
             wastedColor={colors.statusExpired}
             inkColor={colors.text}
@@ -184,7 +184,7 @@ export function ReportsScreen({ onSelectItem }) {
           <View
             style={[
               styles.impactMetrics,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
             ]}
           >
             <View style={styles.impactMetricCol}>
