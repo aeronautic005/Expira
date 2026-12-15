@@ -2,12 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { typeScale } from '../theme/typography';
+import { SERIF_FONT, typeScale } from '../theme/typography';
 import { useInventory } from '../context/InventoryContext';
 import { useSettings } from '../context/SettingsContext';
 import { BrandHeader } from '../components/BrandHeader';
 import { StatusBadge } from '../components/StatusBadge';
-import { ImpactGauge, MonthlyTrendChart } from '../components/ReportCharts';
+import { MonthlyTrendChart } from '../components/ReportCharts';
 import { exportReportCSV, exportReportPDF } from '../services/reportExport';
 import { getItemImageSource } from '../assets/media';
 import {
@@ -144,7 +144,7 @@ export function ReportsScreen({ onSelectItem }) {
           </Text>
         </View>
 
-        {/* 1. Editorial Impact Card (matching warm stone surface) */}
+        {/* 1. Magazine-Style Editorial Efficiency Score Card */}
         <View
           style={[
             styles.impactHero,
@@ -154,39 +154,160 @@ export function ReportsScreen({ onSelectItem }) {
             },
           ]}
         >
-          <View style={styles.impactHeaderRow}>
-            <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
-              Efficiency Score
-            </Text>
+          {/* Top Asymmetric Header: Giant Serif Score + Double-Ring Logged Medal */}
+          <View style={styles.scoreTopRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+                Efficiency Score
+              </Text>
+
+              <View style={styles.scoreHeroLine}>
+                <Text
+                  style={[
+                    styles.scoreBigNum,
+                    { color: colors.text, fontFamily: SERIF_FONT },
+                  ]}
+                >
+                  {stats.totalLogged > 0 ? `${stats.savedPct}%` : '—'}
+                </Text>
+                <View
+                  style={[
+                    styles.rankBadge,
+                    {
+                      backgroundColor:
+                        stats.totalLogged === 0
+                          ? colors.surfaceAccent
+                          : stats.savedPct >= 75
+                          ? colors.statusValidBg
+                          : stats.savedPct >= 45
+                          ? colors.statusSoonBg
+                          : colors.statusExpiredBg,
+                      borderColor:
+                        stats.totalLogged === 0
+                          ? colors.borderStrong
+                          : stats.savedPct >= 75
+                          ? colors.statusValidBorder
+                          : stats.savedPct >= 45
+                          ? colors.statusSoonBorder
+                          : colors.statusExpiredBorder,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.rankBadgeText,
+                      {
+                        color:
+                          stats.totalLogged === 0
+                            ? colors.textSecondary
+                            : stats.savedPct >= 75
+                            ? colors.statusValid
+                            : stats.savedPct >= 45
+                            ? colors.statusSoon
+                            : colors.statusExpired,
+                      },
+                    ]}
+                  >
+                    {stats.totalLogged === 0
+                      ? 'READY TO TRACK'
+                      : stats.savedPct >= 75
+                      ? 'MINDFUL KEEPER'
+                      : stats.savedPct >= 45
+                      ? 'STEADY PROGRESS'
+                      : 'RESCUE FOCUS'}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={[typeScale.meta, { color: colors.textSecondary, marginTop: 4 }]}>
+                {stats.totalLogged === 0
+                  ? 'Finish or discard items to measure your pantry efficiency.'
+                  : stats.consumedCount > 0
+                  ? `${stats.consumedCount} of ${stats.totalLogged} finished units used in time.`
+                  : `${stats.discardedCount} ${
+                      stats.discardedCount === 1 ? 'unit' : 'units'
+                    } discarded — use Watchlist to rescue the next batch.`}
+              </Text>
+            </View>
+
+            {/* Editorial Double-Ring Logged Medal */}
             <View
               style={[
-                styles.impactPill,
-                { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
+                styles.medalOuter,
+                { borderColor: colors.borderStrong },
               ]}
             >
-              <Text style={[styles.impactPillText, { color: colors.textSecondary }]}>
-                {stats.totalLogged} LOGGED
-              </Text>
+              <View
+                style={[
+                  styles.medalInner,
+                  { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.medalNum, { color: colors.text, fontFamily: SERIF_FONT }]}>
+                  {stats.totalLogged}
+                </Text>
+                <Text style={[styles.medalLabel, { color: colors.textSecondary }]}>
+                  LOGGED
+                </Text>
+              </View>
             </View>
           </View>
 
-          <ImpactGauge
-            consumed={stats.consumedCount}
-            discarded={stats.discardedCount}
-            trackColor={isDark ? 'rgba(242, 236, 225, 0.14)' : '#C8B8A2'}
-            savedColor={colors.statusValid}
-            wastedColor={colors.statusExpired}
-            inkColor={colors.text}
-            subInkColor={colors.textSecondary}
-          />
+          {/* Proportional Split Ratio Bar */}
+          <View style={styles.ratioBlock}>
+            <View
+              style={[
+                styles.ratioTrack,
+                { backgroundColor: colors.surfaceAccent },
+              ]}
+            >
+              {stats.totalLogged > 0 ? (
+                <>
+                  {stats.consumedCount > 0 && (
+                    <View
+                      style={[
+                        styles.ratioSeg,
+                        {
+                          flex: stats.consumedCount,
+                          backgroundColor: colors.statusValid,
+                        },
+                      ]}
+                    />
+                  )}
+                  {stats.discardedCount > 0 && (
+                    <View
+                      style={[
+                        styles.ratioSeg,
+                        {
+                          flex: stats.discardedCount,
+                          backgroundColor: colors.statusExpired,
+                        },
+                      ]}
+                    />
+                  )}
+                </>
+              ) : null}
+            </View>
 
-          {/* Inset Warm Stone 3-Column Metric Tray */}
-          <View
-            style={[
-              styles.impactMetrics,
-              { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
-            ]}
-          >
+            <View style={styles.ratioCaptionRow}>
+              <View style={styles.ratioCaptionItem}>
+                <View style={[styles.dot, { backgroundColor: colors.statusValid }]} />
+                <Text style={[styles.ratioCaptionText, { color: colors.textSecondary }]}>
+                  Saved {stats.totalLogged > 0 ? `${stats.savedPct}%` : '0%'}
+                </Text>
+              </View>
+              <View style={styles.ratioCaptionItem}>
+                <View style={[styles.dot, { backgroundColor: colors.statusExpired }]} />
+                <Text style={[styles.ratioCaptionText, { color: colors.textSecondary }]}>
+                  Wasted{' '}
+                  {stats.totalLogged > 0 ? `${100 - stats.savedPct}%` : '0%'}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Clean Hairline 3-Column Financial Footer */}
+          <View style={[styles.impactMetrics, { borderTopColor: colors.borderStrong }]}>
             <View style={styles.impactMetricCol}>
               <Text style={[styles.impactMetricLabel, { color: colors.textSecondary }]}>
                 SAVED
@@ -662,36 +783,100 @@ const styles = StyleSheet.create({
   impactHero: {
     borderRadius: 18,
     borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingTop: 15,
-    paddingBottom: 15,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 16,
     marginBottom: 18,
-    overflow: 'hidden',
   },
-  impactHeaderRow: {
+  scoreTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  scoreHeroLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
+    gap: 10,
+    marginTop: 4,
   },
-  impactPill: {
+  scoreBigNum: {
+    fontSize: 42,
+    lineHeight: 46,
+    fontWeight: '400',
+  },
+  rankBadge: {
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
   },
-  impactPillText: {
-    fontSize: 9,
+  rankBadgeText: {
+    fontSize: 8.5,
     fontWeight: '700',
     letterSpacing: 1.1,
+  },
+  medalOuter: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    borderWidth: 1,
+    padding: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  medalInner: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 28,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  medalNum: {
+    fontSize: 18,
+    lineHeight: 20,
+  },
+  medalLabel: {
+    fontSize: 7.5,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginTop: 1,
+  },
+  ratioBlock: {
+    marginTop: 16,
+  },
+  ratioTrack: {
+    height: 9,
+    borderRadius: 999,
+    overflow: 'hidden',
+    flexDirection: 'row',
+    gap: 3,
+  },
+  ratioSeg: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  ratioCaptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 7,
+  },
+  ratioCaptionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  ratioCaptionText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   impactMetrics: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 14,
-    paddingVertical: 11,
-    borderRadius: 12,
-    borderWidth: 1,
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: 1,
   },
   impactMetricCol: {
     flex: 1,
