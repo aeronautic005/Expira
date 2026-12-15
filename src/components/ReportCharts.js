@@ -319,6 +319,25 @@ export function MonthlyTrendChart({ logs = [] }) {
       {/* SVG Plot Area */}
       <View style={styles.barWrap}>
         <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
+          {/* Selected Month Column Highlight (rendered behind grid lines for clean layering) */}
+          {months.map((m, idx) => {
+            if (m.key !== activeMonth.key) return null;
+            const centerX = leftPad + idx * groupWidth + groupWidth / 2;
+            const colW = groupWidth * 0.72;
+            return (
+              <Rect
+                key={`bg-${m.key}`}
+                x={centerX - colW / 2}
+                y={topPad}
+                width={colW}
+                height={plotHeight}
+                rx={8}
+                fill={colors.surfaceAccent}
+                opacity={0.75}
+              />
+            );
+          })}
+
           {/* Y-Axis Labels & Horizontal Guides */}
           {[
             { y: topPad, label: String(yMax) },
@@ -339,7 +358,7 @@ export function MonthlyTrendChart({ logs = [] }) {
               <Line
                 x1={leftPad}
                 y1={g.y}
-                x2={chartWidth - 4}
+                x2={chartWidth - 6}
                 y2={g.y}
                 stroke={i === 2 ? colors.borderStrong : colors.border}
                 strokeDasharray={i === 2 ? undefined : '3 3'}
@@ -348,31 +367,18 @@ export function MonthlyTrendChart({ logs = [] }) {
             </G>
           ))}
 
-          {/* Bars per Month */}
+          {/* Bars per Month (dead-center when single bar, symmetrically paired when both exist) */}
           {months.map((m, idx) => {
             const centerX = leftPad + idx * groupWidth + groupWidth / 2;
-            const isSelected = m.key === activeMonth.key;
-            const consumedH = m.consumed > 0 ? Math.max(6, (m.consumed / yMax) * plotHeight) : 0;
-            const discardedH = m.discarded > 0 ? Math.max(6, (m.discarded / yMax) * plotHeight) : 0;
+            const consumedH = m.consumed > 0 ? Math.max(8, (m.consumed / yMax) * plotHeight) : 0;
+            const discardedH = m.discarded > 0 ? Math.max(8, (m.discarded / yMax) * plotHeight) : 0;
+            const both = consumedH > 0 && discardedH > 0;
 
             return (
               <G key={m.key}>
-                {/* Subtle vertical column highlight for selected month */}
-                {isSelected && (
-                  <Rect
-                    x={centerX - groupWidth * 0.38}
-                    y={topPad - 4}
-                    width={groupWidth * 0.76}
-                    height={plotHeight + 4}
-                    rx={8}
-                    fill={colors.surfaceAccent}
-                    opacity={0.75}
-                  />
-                )}
-
                 {consumedH > 0 && (
                   <Rect
-                    x={centerX - barWidth - 1.5}
+                    x={both ? centerX - barWidth - 1.5 : centerX - barWidth / 2}
                     y={baselineY - consumedH}
                     width={barWidth}
                     height={consumedH}
@@ -383,7 +389,7 @@ export function MonthlyTrendChart({ logs = [] }) {
 
                 {discardedH > 0 && (
                   <Rect
-                    x={centerX + 1.5}
+                    x={both ? centerX + 1.5 : centerX - barWidth / 2}
                     y={baselineY - discardedH}
                     width={barWidth}
                     height={discardedH}
@@ -397,8 +403,8 @@ export function MonthlyTrendChart({ logs = [] }) {
         </Svg>
       </View>
 
-      {/* Interactive Month Selector Row */}
-      <View style={[styles.monthLabelsRow, { paddingLeft: 20 }]}>
+      {/* Interactive Month Selector Row (exact left/right alignment with SVG plot area) */}
+      <View style={[styles.monthLabelsRow, { paddingLeft: 24, paddingRight: 6 }]}>
         {months.map((m) => {
           const isSelected = m.key === activeMonth.key;
           return (
