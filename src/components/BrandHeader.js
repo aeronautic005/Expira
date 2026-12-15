@@ -6,10 +6,9 @@ import { useInventory } from '../context/InventoryContext';
 import { ExpiraEmblem } from './SplashScreen';
 
 /**
- * Editorial centered brand header matching the MOYA reference:
- * Left: Back arrow OR Theme toggle
- * Center: EXPIRA serif wordmark + PANTRY & FRESHNESS tracked micro-subtitle
- * Right: Alert / Watchlist icon with live expiring count badge
+ * Editorial Brand Header:
+ * Left: (Optional back arrow) + Enlarged Pantry Jar Emblem & EXPIRA Horizontal Lockup
+ * Right: Theme Toggle (Light/Dark) + Watchlist Notification Bell with live count badge
  */
 export function BrandHeader({ onBack, onOpenWatchlist }) {
   const { colors, isDark, setPreference } = useTheme();
@@ -18,71 +17,76 @@ export function BrandHeader({ onBack, onOpenWatchlist }) {
 
   return (
     <View style={[styles.bar, { borderBottomColor: colors.border }]}>
-      {onBack ? (
-        <Pressable
-          onPress={onBack}
-          style={({ pressed }) => [styles.sideBtn, pressed && { opacity: 0.65 }]}
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="arrow-back" size={21} color={colors.text} />
-        </Pressable>
-      ) : (
+      {/* Left: Back (on detail screens) + Enlarged Logo & Brand Lockup */}
+      <View style={styles.leftGroup}>
+        {onBack && (
+          <Pressable
+            onPress={onBack}
+            style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.65 }]}
+            accessibilityLabel="Go back"
+          >
+            <Ionicons name="arrow-back" size={21} color={colors.text} />
+          </Pressable>
+        )}
+
+        <View style={styles.lockup}>
+          <ExpiraEmblem color={colors.primary} size={38} />
+          <View style={styles.wordmarkCol}>
+            <Text
+              style={[
+                styles.wordmark,
+                {
+                  color: colors.text,
+                  fontFamily: Platform.select({
+                    ios: 'Georgia',
+                    android: 'serif',
+                    default: 'Georgia, Times New Roman, serif',
+                  }),
+                },
+              ]}
+            >
+              EXPIRA
+            </Text>
+            <Text style={[styles.submark, { color: colors.textSecondary }]}>
+              PANTRY &amp; FRESHNESS
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Right: Theme Toggle + Expiring Alerts Bell */}
+      <View style={styles.rightGroup}>
         <Pressable
           onPress={() => setPreference(isDark ? 'light' : 'dark')}
-          style={({ pressed }) => [styles.sideBtn, pressed && { opacity: 0.65 }]}
+          style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.65 }]}
           accessibilityLabel="Toggle light or dark mode"
         >
           <Ionicons
             name={isDark ? 'sunny-outline' : 'moon-outline'}
-            size={20}
+            size={19}
             color={colors.text}
           />
         </Pressable>
-      )}
 
-      {/* Horizontal Brand Lockup (Pantry Jar Emblem + EXPIRA Wordmark) */}
-      <View style={styles.lockup}>
-        <ExpiraEmblem color={colors.primary} size={30} />
-        <View style={styles.center}>
-          <Text
-            style={[
-              styles.wordmark,
-              {
-                color: colors.text,
-                fontFamily: Platform.select({
-                  ios: 'Georgia',
-                  android: 'serif',
-                  default: 'Georgia, Times New Roman, serif',
-                }),
-              },
-            ]}
-          >
-            EXPIRA
-          </Text>
-          <Text style={[styles.submark, { color: colors.textSecondary }]}>
-            PANTRY &amp; FRESHNESS
-          </Text>
-        </View>
+        <Pressable
+          onPress={onOpenWatchlist}
+          disabled={!onOpenWatchlist}
+          style={({ pressed }) => [
+            styles.iconBtn,
+            pressed && onOpenWatchlist && { opacity: 0.65 },
+          ]}
+          accessibilityLabel="Expiring watchlist"
+        >
+          <Ionicons name="notifications-outline" size={20} color={colors.text} />
+          {alertCount > 0 && (
+            <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>
+                {alertCount > 9 ? '9+' : alertCount}
+              </Text>
+            </View>
+          )}
+        </Pressable>
       </View>
-
-      <Pressable
-        onPress={onOpenWatchlist}
-        disabled={!onOpenWatchlist}
-        style={({ pressed }) => [
-          styles.sideBtn,
-          pressed && onOpenWatchlist && { opacity: 0.65 },
-        ]}
-        accessibilityLabel="Expiring watchlist"
-      >
-        <Ionicons name="notifications-outline" size={20} color={colors.text} />
-        {alertCount > 0 && (
-          <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>
-              {alertCount > 9 ? '9+' : alertCount}
-            </Text>
-          </View>
-        )}
-      </Pressable>
     </View>
   );
 }
@@ -97,19 +101,23 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomWidth: 1,
   },
-  sideBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  lockup: {
+  leftGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  center: {
+  backBtn: {
+    width: 32,
+    height: 36,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  lockup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  wordmarkCol: {
     alignItems: 'flex-start',
   },
   wordmark: {
@@ -122,6 +130,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 2,
     marginTop: 1,
+  },
+  rightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
   },
   badge: {
     position: 'absolute',
