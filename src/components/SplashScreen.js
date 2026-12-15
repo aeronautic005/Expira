@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 32,
     paddingTop: 48,
-    paddingBottom: 42,
+    paddingBottom: 84,
     justifyContent: 'space-between',
   },
   centerBlock: {
