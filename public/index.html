@@ -46,14 +46,14 @@
       @media all and (display-mode: standalone) {
         html,
         body {
-          height: 100vh;
-          height: 100lvh;
+          height: calc(100vh + env(safe-area-inset-bottom, 0px));
+          height: calc(100lvh + env(safe-area-inset-bottom, 0px));
         }
         #root {
           position: relative;
           inset: auto;
-          height: 100vh;
-          height: 100lvh;
+          height: calc(100vh + env(safe-area-inset-bottom, 0px));
+          height: calc(100lvh + env(safe-area-inset-bottom, 0px));
         }
       }
     </style>
