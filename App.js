@@ -42,7 +42,10 @@ function ExpiraShell() {
   return (
     <PhoneFrame>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+      <SafeAreaView
+        edges={user ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}
+        style={[styles.safe, { backgroundColor: colors.background }]}
+      >
         {!user ? (
           !introDone ? (
             <OnboardingScreen onFinish={() => setIntroDone(true)} />

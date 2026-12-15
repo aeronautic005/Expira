@@ -20,18 +20,24 @@
     <style id="expo-reset">
       html,
       body {
+        width: 100%;
         height: 100%;
-        background-color: #3B4431;
-      }
-      body {
-        overflow: hidden;
+        height: 100dvh;
         margin: 0;
         padding: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background-color: #E5DAC9;
+        -webkit-tap-highlight-color: transparent;
       }
       #root {
-        display: flex;
+        position: fixed;
+        inset: 0;
+        width: 100%;
         height: 100%;
+        display: flex;
         flex: 1;
+        overflow: hidden;
       }
     </style>
   </head>
