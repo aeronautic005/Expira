@@ -28,7 +28,15 @@ import {
   QUICK_DATE_CHIPS,
 } from '../utils/expiry';
 
-const UNIT_PRESETS = ['pcs', 'bottle', 'carton', 'pack', 'box', 'jar', 'kg'];
+const UNIT_PRESETS = ['pcs', 'bag', 'bottle', 'carton', 'pack', 'box', 'jar', 'kg'];
+const ALERT_PRESETS = [3, 5, 7, 14];
+const QUICK_STAPLES = [
+  { name: 'Milk', zone: 'loc-fridge', days: 7, unit: 'carton' },
+  { name: 'Eggs', zone: 'loc-fridge', days: 14, unit: 'pcs' },
+  { name: 'Bread', zone: 'loc-pantry', days: 5, unit: 'pack' },
+  { name: 'Yogurt', zone: 'loc-fridge', days: 10, unit: 'pcs' },
+  { name: 'Coffee', zone: 'loc-pantry', days: 90, unit: 'bag' },
+];
 
 export function QuickAddModal({
   visible,
@@ -54,6 +62,7 @@ export function QuickAddModal({
   const [quantity, setQuantity] = useState(1);
   const [unit, setUnit] = useState('pcs');
   const [expiryDate, setExpiryDate] = useState(addDaysToDate(7));
+  const [alertDays, setAlertDays] = useState(settings.defaultAlertDays || 7);
   const [unitPrice, setUnitPrice] = useState('');
   const [saving, setSaving] = useState(false);
   const [dateError, setDateError] = useState('');
@@ -98,6 +107,7 @@ export function QuickAddModal({
     setQuantity(1);
     setUnit('pcs');
     setExpiryDate(addDaysToDate(7));
+    setAlertDays(settings.defaultAlertDays || 7);
     setUnitPrice('');
     setDateError('');
     setLookupBanner(null);
@@ -181,7 +191,7 @@ export function QuickAddModal({
         quantity: Math.max(1, Number(quantity) || 1),
         unit: unit.trim() || 'pcs',
         expiry_date: expiryDate.trim(),
-        alert_days_before: settings.defaultAlertDays,
+        alert_days_before: alertDays || settings.defaultAlertDays || 7,
         unit_price: parseFloat(unitPrice) || 0,
       });
       resetForm();
@@ -281,36 +291,63 @@ export function QuickAddModal({
                     pressed && { opacity: 0.9 },
                   ]}
                 >
-                  <Ionicons name="barcode-outline" size={17} color={colors.textOnPrimary} />
+                  <Ionicons name="barcode-outline" size={16} color={colors.textOnPrimary} />
                   <Text style={[typeScale.pillLabel, { color: colors.textOnPrimary }]}>
                     Scan Barcode
                   </Text>
                 </Pressable>
 
-                <View style={styles.captureLinksRow}>
-                  <Pressable onPress={() => setShowManualBarcode((v) => !v)}>
-                    <Text style={[styles.subtleLink, { color: colors.textSecondary }]}>
+                <View style={styles.captureSecondaryRow}>
+                  <Pressable
+                    onPress={() => setShowManualBarcode((v) => !v)}
+                    style={[
+                      styles.secondaryPill,
+                      {
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <Ionicons name="keypad-outline" size={13} color={colors.textSecondary} />
+                    <Text style={[styles.secondaryPillText, { color: colors.textSecondary }]}>
                       {showManualBarcode
-                        ? 'Hide barcode field'
+                        ? 'Hide Code'
                         : barcode
-                        ? `Code: ${barcode}`
-                        : 'Type barcode'}
+                        ? barcode
+                        : 'Enter Code'}
                     </Text>
                   </Pressable>
 
                   {Platform.OS !== 'web' && (
-                    <Pressable onPress={handleTakePhoto}>
-                      <Text style={[styles.subtleLink, { color: colors.primary }]}>
-                        Take Photo
+                    <Pressable
+                      onPress={handleTakePhoto}
+                      style={[
+                        styles.secondaryPill,
+                        {
+                          backgroundColor: colors.surfaceElevated,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <Ionicons name="camera-outline" size={13} color={colors.primary} />
+                      <Text style={[styles.secondaryPillText, { color: colors.primary }]}>
+                        Camera
                       </Text>
                     </Pressable>
                   )}
 
                   {imagePath && (
-                    <Pressable onPress={() => setImagePath(null)}>
-                      <Text style={[styles.subtleLink, { color: colors.statusExpired }]}>
-                        Remove
-                      </Text>
+                    <Pressable
+                      onPress={() => setImagePath(null)}
+                      style={[
+                        styles.secondaryPill,
+                        {
+                          backgroundColor: colors.statusExpiredBg,
+                          borderColor: colors.statusExpiredBorder,
+                        },
+                      ]}
+                    >
+                      <Ionicons name="trash-outline" size={13} color={colors.statusExpired} />
                     </Pressable>
                   )}
                 </View>
@@ -437,6 +474,36 @@ export function QuickAddModal({
                 />
               </View>
             </View>
+
+            {/* Quick-Fill Common Staples (shown only when Name is blank) */}
+            {!name.trim() && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.stapleScroll}
+              >
+                {QUICK_STAPLES.map((s) => (
+                  <Pressable
+                    key={s.name}
+                    onPress={() => {
+                      setName(s.name);
+                      setLocationId(s.zone);
+                      setExpiryDate(addDaysToDate(s.days));
+                      setUnit(s.unit);
+                    }}
+                    style={[
+                      styles.stapleChip,
+                      { backgroundColor: colors.surface, borderColor: colors.border },
+                    ]}
+                  >
+                    <Ionicons name="add" size={12} color={colors.primary} />
+                    <Text style={[styles.stapleText, { color: colors.textSecondary }]}>
+                      {s.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
 
             {/* 3. Visual Storage Zone Selector */}
             <Text style={[typeScale.eyebrow, styles.sectionEyebrow, { color: colors.textSecondary }]}>
@@ -574,6 +641,40 @@ export function QuickAddModal({
                   {dateError}
                 </Text>
               )}
+
+              {/* Compact Alert Before Expiry Selector */}
+              <View style={styles.alertRow}>
+                <Text style={[styles.miniLabel, { color: colors.textSecondary, marginBottom: 0 }]}>
+                  Alert before expiry
+                </Text>
+                <View style={styles.alertChips}>
+                  {ALERT_PRESETS.map((d) => {
+                    const active = alertDays === d;
+                    return (
+                      <Pressable
+                        key={d}
+                        onPress={() => setAlertDays(d)}
+                        style={[
+                          styles.alertChip,
+                          {
+                            backgroundColor: active ? colors.primary : colors.surfaceElevated,
+                            borderColor: active ? colors.primary : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.alertChipText,
+                            { color: active ? colors.textOnPrimary : colors.textSecondary },
+                          ]}
+                        >
+                          {d}d
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
             </View>
 
             {/* 5. Stock & Optional Value Card */}
@@ -689,11 +790,24 @@ export function QuickAddModal({
               disabled={!name.trim() || saving}
               style={({ pressed }) => [
                 styles.saveBtn,
-                { backgroundColor: name.trim() ? colors.primary : colors.border },
+                {
+                  backgroundColor: name.trim() ? colors.primary : colors.surfaceAccent,
+                  borderColor: name.trim() ? colors.primary : colors.border,
+                },
                 pressed && name.trim() && { opacity: 0.9 },
               ]}
             >
-              <Text style={[typeScale.pillLabel, { color: colors.textOnPrimary }]}>
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={16}
+                color={name.trim() ? colors.textOnPrimary : colors.textMuted}
+              />
+              <Text
+                style={[
+                  typeScale.pillLabel,
+                  { color: name.trim() ? colors.textOnPrimary : colors.textMuted },
+                ]}
+              >
                 {saving ? 'Saving...' : 'Save to Inventory'}
               </Text>
             </Pressable>
@@ -765,11 +879,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   photoTile: {
-    width: 62,
-    height: 62,
-    borderRadius: 12,
+    width: 66,
+    height: 66,
+    borderRadius: 13,
     borderWidth: 1,
-    borderStyle: 'dashed',
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -780,7 +893,7 @@ const styles = StyleSheet.create({
   },
   photoEmpty: {
     alignItems: 'center',
-    gap: 2,
+    gap: 3,
   },
   photoTinyLabel: {
     fontSize: 10,
@@ -798,16 +911,61 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
   },
-  captureLinksRow: {
+  captureSecondaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    flexWrap: 'wrap',
+    gap: 7,
   },
-  subtleLink: {
+  secondaryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  secondaryPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  stapleScroll: {
+    gap: 7,
+    paddingBottom: 6,
+    marginBottom: 4,
+  },
+  stapleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  stapleText: {
     fontSize: 11.5,
     fontWeight: '600',
-    textDecorationLine: 'underline',
+  },
+  alertRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  alertChips: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  alertChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  alertChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
   barcodeRow: {
     flexDirection: 'row',
@@ -989,8 +1147,12 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   saveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
     paddingVertical: 14,
     borderRadius: 12,
-    alignItems: 'center',
+    borderWidth: 1,
   },
 });
