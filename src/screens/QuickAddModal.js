@@ -300,21 +300,25 @@ export function QuickAddModal({
                 <View style={styles.captureSecondaryRow}>
                   <Pressable
                     onPress={() => setShowManualBarcode((v) => !v)}
-                    style={[
-                      styles.secondaryPill,
+                    style={({ pressed }) => [
+                      styles.secondaryBtnFull,
                       {
                         backgroundColor: colors.surfaceElevated,
                         borderColor: colors.border,
                       },
+                      pressed && { opacity: 0.85 },
                     ]}
                   >
                     <Ionicons name="keypad-outline" size={13} color={colors.textSecondary} />
-                    <Text style={[styles.secondaryPillText, { color: colors.textSecondary }]}>
+                    <Text
+                      style={[styles.secondaryPillText, { color: colors.textSecondary }]}
+                      numberOfLines={1}
+                    >
                       {showManualBarcode
-                        ? 'Hide Code'
+                        ? 'Hide Barcode Field'
                         : barcode
-                        ? barcode
-                        : 'Enter Code'}
+                        ? `Code: ${barcode}`
+                        : 'Enter Barcode Manually'}
                     </Text>
                   </Pressable>
 
@@ -322,17 +326,15 @@ export function QuickAddModal({
                     <Pressable
                       onPress={handleTakePhoto}
                       style={[
-                        styles.secondaryPill,
+                        styles.secondaryIconBtn,
                         {
                           backgroundColor: colors.surfaceElevated,
                           borderColor: colors.border,
                         },
                       ]}
+                      accessibilityLabel="Take photo"
                     >
-                      <Ionicons name="camera-outline" size={13} color={colors.primary} />
-                      <Text style={[styles.secondaryPillText, { color: colors.primary }]}>
-                        Camera
-                      </Text>
+                      <Ionicons name="camera-outline" size={15} color={colors.primary} />
                     </Pressable>
                   )}
 
@@ -340,14 +342,15 @@ export function QuickAddModal({
                     <Pressable
                       onPress={() => setImagePath(null)}
                       style={[
-                        styles.secondaryPill,
+                        styles.secondaryIconBtn,
                         {
                           backgroundColor: colors.statusExpiredBg,
                           borderColor: colors.statusExpiredBorder,
                         },
                       ]}
+                      accessibilityLabel="Remove photo"
                     >
-                      <Ionicons name="trash-outline" size={13} color={colors.statusExpired} />
+                      <Ionicons name="trash-outline" size={14} color={colors.statusExpired} />
                     </Pressable>
                   )}
                 </View>
@@ -879,8 +882,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   photoTile: {
-    width: 66,
-    height: 66,
+    width: 72,
+    height: 72,
     borderRadius: 13,
     borderWidth: 1,
     overflow: 'hidden',
@@ -901,32 +904,43 @@ const styles = StyleSheet.create({
   },
   captureRight: {
     flex: 1,
-    gap: 8,
+    height: 72,
+    justifyContent: 'space-between',
   },
   scanPrimaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    paddingVertical: 10,
+    height: 34,
     borderRadius: 10,
   },
   captureSecondaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 6,
   },
-  secondaryPill: {
+  secondaryBtnFull: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    justifyContent: 'center',
+    gap: 6,
+    height: 32,
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: 10,
     borderWidth: 1,
   },
+  secondaryIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   secondaryPillText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   stapleScroll: {
