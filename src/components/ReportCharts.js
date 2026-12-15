@@ -276,8 +276,13 @@ export function MonthlyTrendChart({ logs = [] }) {
     else bucket.discarded += Number(log.quantity) || 1;
   }
 
-  const [selectedKey, setSelectedKey] = useState(months[months.length - 1].key);
-  const activeMonth = months.find((m) => m.key === selectedKey) || months[months.length - 1];
+  const [selectedKey, setSelectedKey] = useState(null); // null = show all 6 months at full clarity
+  const activeMonth = selectedKey
+    ? months.find((m) => m.key === selectedKey) || null
+    : null;
+
+  const total6mConsumed = months.reduce((acc, m) => acc + m.consumed, 0);
+  const total6mDiscarded = months.reduce((acc, m) => acc + m.discarded, 0);
 
   const rawMax = Math.max(...months.map((m) => Math.max(m.consumed, m.discarded)));
   const yMax = Math.max(4, Math.ceil(rawMax / 2) * 2);
@@ -295,23 +300,40 @@ export function MonthlyTrendChart({ logs = [] }) {
 
   return (
     <View>
-      {/* Selected Month Summary Pill */}
+      {/* 6-Month Overview OR Selected Month Summary Pill */}
       <View
         style={[
           styles.monthSummaryRow,
           { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
         ]}
       >
-        <Text style={[typeScale.zoneTitle, { color: colors.text }]}>
-          {activeMonth.label}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={[typeScale.zoneTitle, { color: colors.text }]}>
+            {activeMonth ? activeMonth.label : 'All 6 Months'}
+          </Text>
+          {activeMonth && (
+            <Pressable onPress={() => setSelectedKey(null)}>
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: '600',
+                  color: colors.primary,
+                  textDecorationLine: 'underline',
+                }}
+              >
+                Show All
+              </Text>
+            </Pressable>
+          )}
+        </View>
+
         <View style={styles.monthSummaryStats}>
           <Text style={[styles.monthStatText, { color: colors.statusValid }]}>
-            {activeMonth.consumed} used
+            {activeMonth ? activeMonth.consumed : total6mConsumed} used
           </Text>
           <Text style={[styles.monthStatDot, { color: colors.textMuted }]}>·</Text>
           <Text style={[styles.monthStatText, { color: colors.statusExpired }]}>
-            {activeMonth.discarded} wasted
+            {activeMonth ? activeMonth.discarded : total6mDiscarded} wasted
           </Text>
         </View>
       </View>
@@ -348,11 +370,11 @@ export function MonthlyTrendChart({ logs = [] }) {
             </G>
           ))}
 
-          {/* Bars per Month (Selected month at 100% opacity + floating count; others gently dimmed) */}
+          {/* Bars per Month (All 100% by default; tap any month to focus it) */}
           {months.map((m, idx) => {
             const centerX = leftPad + idx * groupWidth + groupWidth / 2;
-            const isSelected = m.key === activeMonth.key;
-            const barOpacity = isSelected ? 1 : 0.4;
+            const isFocused = !activeMonth || m.key === activeMonth.key;
+            const barOpacity = isFocused ? 1 : 0.35;
             const consumedH = m.consumed > 0 ? Math.max(8, (m.consumed / yMax) * plotHeight) : 0;
             const discardedH = m.discarded > 0 ? Math.max(8, (m.discarded / yMax) * plotHeight) : 0;
             const both = consumedH > 0 && discardedH > 0;
@@ -363,7 +385,7 @@ export function MonthlyTrendChart({ logs = [] }) {
               <G key={m.key}>
                 {consumedH > 0 && (
                   <>
-                    {isSelected && (
+                    {isFocused && (
                       <SvgText
                         x={consumedX + barWidth / 2}
                         y={baselineY - consumedH - 5}
@@ -389,7 +411,7 @@ export function MonthlyTrendChart({ logs = [] }) {
 
                 {discardedH > 0 && (
                   <>
-                    {isSelected && (
+                    {isFocused && (
                       <SvgText
                         x={discardedX + barWidth / 2}
                         y={baselineY - discardedH - 5}
@@ -418,14 +440,16 @@ export function MonthlyTrendChart({ logs = [] }) {
         </Svg>
       </View>
 
-      {/* Interactive Month Selector Row (exact left/right alignment with SVG plot area) */}
+      {/* Interactive Month Selector Row (tap a month to focus, tap again to show all 6 months) */}
       <View style={[styles.monthLabelsRow, { paddingLeft: 24, paddingRight: 6 }]}>
         {months.map((m) => {
-          const isSelected = m.key === activeMonth.key;
+          const isSelected = activeMonth?.key === m.key;
           return (
             <Pressable
               key={m.key}
-              onPress={() => setSelectedKey(m.key)}
+              onPress={() =>
+                setSelectedKey((prev) => (prev === m.key ? null : m.key))
+              }
               style={[
                 styles.monthBtn,
                 isSelected && { backgroundColor: colors.primary },
