@@ -55,6 +55,9 @@ export function InventoryProvider({ children }) {
     try {
       setSyncState((prev) => ({ ...prev, status: 'syncing' }));
       const res = await syncWithCloud(user);
+      if (res.pulled > 0) {
+        await refresh();
+      }
       setSyncState({
         status: res.status,
         lastSyncedAt: res.syncedAt || new Date().toISOString(),
@@ -62,7 +65,7 @@ export function InventoryProvider({ children }) {
     } catch {
       setSyncState((prev) => ({ ...prev, status: 'offline' }));
     }
-  }, [user]);
+  }, [user, refresh]);
 
   useEffect(() => {
     if (ready && user) {

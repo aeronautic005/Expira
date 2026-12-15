@@ -734,6 +734,146 @@ export async function getPendingSyncBatch() {
   };
 }
 
+export async function applyRemoteSnapshot({
+  storage_locations = [],
+  products = [],
+  inventory_items = [],
+  item_logs = [],
+}) {
+  if (Platform.OS === 'web') {
+    const store = await readWebStore();
+
+    const mergeTable = (localRows, remoteRows) => {
+      const byId = {};
+      for (const row of localRows) byId[row.id] = row;
+      for (const remote of remoteRows) {
+        const { workspace_id, user_id, ...clean } = remote;
+        const local = byId[clean.id];
+        if (
+          !local ||
+          !local.updated_at ||
+          (clean.updated_at && clean.updated_at >= local.updated_at)
+        ) {
+          byId[clean.id] = { ...clean, sync_status: 'synced' };
+        }
+      }
+      return Object.values(byId);
+    };
+
+    store.storage_locations = mergeTable(store.storage_locations, storage_locations);
+    store.products = mergeTable(store.products, products);
+    store.inventory_items = mergeTable(store.inventory_items, inventory_items);
+    store.item_logs = mergeTable(store.item_logs, item_logs);
+
+    await writeWebStore(store);
+    return;
+  }
+
+  const db = await getSqliteDb();
+
+  for (const r of storage_locations) {
+    await db.runAsync(
+      `INSERT INTO storage_locations (id, name, icon_name, image_path, sort_order, updated_at, deleted_at, sync_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'synced')
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         icon_name = excluded.icon_name,
+         image_path = excluded.image_path,
+         sort_order = excluded.sort_order,
+         updated_at = excluded.updated_at,
+         deleted_at = excluded.deleted_at,
+         sync_status = 'synced'
+       WHERE excluded.updated_at >= storage_locations.updated_at`,
+      [r.id, r.name, r.icon_name, r.image_path || null, r.sort_order ?? 0, r.updated_at, r.deleted_at || null]
+    );
+  }
+
+  for (const r of products) {
+    await db.runAsync(
+      `INSERT INTO products (id, barcode, name, brand, category, image_path, default_shelf_life_days, updated_at, deleted_at, sync_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+       ON CONFLICT(id) DO UPDATE SET
+         barcode = excluded.barcode,
+         name = excluded.name,
+         brand = excluded.brand,
+         category = excluded.category,
+         image_path = excluded.image_path,
+         default_shelf_life_days = excluded.default_shelf_life_days,
+         updated_at = excluded.updated_at,
+         deleted_at = excluded.deleted_at,
+         sync_status = 'synced'
+       WHERE excluded.updated_at >= products.updated_at`,
+      [
+        r.id,
+        r.barcode || null,
+        r.name,
+        r.brand || null,
+        r.category || null,
+        r.image_path || null,
+        r.default_shelf_life_days ?? null,
+        r.updated_at,
+        r.deleted_at || null,
+      ]
+    );
+  }
+
+  for (const r of inventory_items) {
+    await db.runAsync(
+      `INSERT INTO inventory_items (id, product_id, location_id, quantity, unit, expiry_date, alert_days_before, unit_price, added_at, updated_at, deleted_at, sync_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+       ON CONFLICT(id) DO UPDATE SET
+         product_id = excluded.product_id,
+         location_id = excluded.location_id,
+         quantity = excluded.quantity,
+         unit = excluded.unit,
+         expiry_date = excluded.expiry_date,
+         alert_days_before = excluded.alert_days_before,
+         unit_price = excluded.unit_price,
+         updated_at = excluded.updated_at,
+         deleted_at = excluded.deleted_at,
+         sync_status = 'synced'
+       WHERE excluded.updated_at >= inventory_items.updated_at`,
+      [
+        r.id,
+        r.product_id,
+        r.location_id,
+        r.quantity ?? 1,
+        r.unit || 'pcs',
+        r.expiry_date,
+        r.alert_days_before ?? 7,
+        Number(r.unit_price) || 0,
+        r.added_at || r.updated_at,
+        r.updated_at,
+        r.deleted_at || null,
+      ]
+    );
+  }
+
+  for (const r of item_logs) {
+    await db.runAsync(
+      `INSERT INTO item_logs (id, product_id, action, quantity, estimated_value, logged_at, updated_at, sync_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'synced')
+       ON CONFLICT(id) DO UPDATE SET
+         action = excluded.action,
+         quantity = excluded.quantity,
+         estimated_value = excluded.estimated_value,
+         logged_at = excluded.logged_at,
+         updated_at = excluded.updated_at,
+         sync_status = 'synced'
+       WHERE excluded.updated_at >= item_logs.updated_at`,
+      [
+        r.id,
+        r.product_id,
+        r.action,
+        r.quantity ?? 1,
+        Number(r.estimated_value) || 0,
+        r.logged_at || r.updated_at,
+        r.updated_at,
+      ]
+    );
+  }
+}
+
 export async function markAllSynced() {
   if (Platform.OS === 'web') {
     const store = await readWebStore();

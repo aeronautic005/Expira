@@ -1,5 +1,9 @@
 import { isSupabaseConfigured, supabase } from './supabase';
-import { getPendingSyncBatch, markAllSynced } from './database';
+import {
+  applyRemoteSnapshot,
+  getPendingSyncBatch,
+  markAllSynced,
+} from './database';
 
 /**
  * Ensures the signed-in user has a default personal workspace in Supabase.
@@ -26,12 +30,14 @@ async function ensureWorkspace(userId) {
 }
 
 /**
- * Pushes local pending changes up to Supabase.
- * Safe no-op when running in local-only offline mode.
+ * Two-Way Cloud Sync with Supabase:
+ * 1. Pushes any local pending edits up to Supabase.
+ * 2. Pulls all cloud records for this user down and merges them into local storage
+ *    (so reinstalling the app or logging in on a new phone restores everything!).
  */
 export async function syncWithCloud(user) {
   if (!isSupabaseConfigured || !supabase || !user?.id || user.isGuest) {
-    return { status: 'local_only', pushed: 0 };
+    return { status: 'local_only', pushed: 0, pulled: 0 };
   }
 
   const workspaceId = await ensureWorkspace(user.id);
@@ -45,6 +51,7 @@ export async function syncWithCloud(user) {
       user_id: user.id,
     }));
 
+  // --- 1. PUSH LOCAL PENDING CHANGES ---
   if (pending.storage_locations.length > 0) {
     const { error } = await supabase
       .from('storage_locations')
@@ -81,5 +88,40 @@ export async function syncWithCloud(user) {
     await markAllSynced();
   }
 
-  return { status: 'synced', pushed, syncedAt: new Date().toISOString() };
+  // --- 2. PULL CLOUD SNAPSHOT FOR THIS USER ---
+  const [locRes, prodRes, itemRes, logRes] = await Promise.all([
+    supabase.from('storage_locations').select('*').eq('user_id', user.id),
+    supabase.from('products').select('*').eq('user_id', user.id),
+    supabase.from('inventory_items').select('*').eq('user_id', user.id),
+    supabase.from('item_logs').select('*').eq('user_id', user.id),
+  ]);
+
+  if (locRes.error) throw locRes.error;
+  if (prodRes.error) throw prodRes.error;
+  if (itemRes.error) throw itemRes.error;
+  if (logRes.error) throw logRes.error;
+
+  const snapshot = {
+    storage_locations: locRes.data || [],
+    products: prodRes.data || [],
+    inventory_items: itemRes.data || [],
+    item_logs: logRes.data || [],
+  };
+
+  const pulled =
+    snapshot.storage_locations.length +
+    snapshot.products.length +
+    snapshot.inventory_items.length +
+    snapshot.item_logs.length;
+
+  if (pulled > 0) {
+    await applyRemoteSnapshot(snapshot);
+  }
+
+  return {
+    status: 'synced',
+    pushed,
+    pulled,
+    syncedAt: new Date().toISOString(),
+  };
 }
