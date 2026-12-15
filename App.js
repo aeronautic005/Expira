@@ -66,7 +66,10 @@ function ExpiraShell() {
                 onSelectItem={(item) => setSelectedItem(item)}
               />
             ) : activeTab === 'reports' ? (
-              <ReportsScreen onSelectItem={(item) => setSelectedItem(item)} />
+              <ReportsScreen
+                onSelectItem={(item) => setSelectedItem(item)}
+                onOpenLocation={(loc) => setSelectedLocation(loc)}
+              />
             ) : (
               <SettingsScreen />
             )}

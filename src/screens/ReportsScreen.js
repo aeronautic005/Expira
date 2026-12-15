@@ -9,14 +9,15 @@ import { BrandHeader } from '../components/BrandHeader';
 import { StatusBadge } from '../components/StatusBadge';
 import { MonthlyTrendChart } from '../components/ReportCharts';
 import { exportReportCSV, exportReportPDF } from '../services/reportExport';
-import { getItemImageSource } from '../assets/media';
+import { getItemImageSource, getZoneImageSource } from '../assets/media';
 import {
+  EXPIRY_STATUS,
   formatDisplayDate,
   formatRelativeExpiry,
   getDaysRemaining,
 } from '../utils/expiry';
 
-export function ReportsScreen({ onSelectItem }) {
+export function ReportsScreen({ onSelectItem, onOpenLocation }) {
   const { colors, isDark } = useTheme();
   const { locations, items, logs, summary } = useInventory();
   const { settings, formatMoney } = useSettings();
@@ -53,19 +54,36 @@ export function ReportsScreen({ onSelectItem }) {
   const zoneBreakdown = useMemo(() => {
     const map = {};
     for (const loc of locations) {
-      map[loc.id] = { id: loc.id, name: loc.name, count: 0, value: 0 };
+      map[loc.id] = {
+        id: loc.id,
+        location: loc,
+        name: loc.name,
+        count: 0,
+        value: 0,
+        atRisk: 0,
+      };
     }
+    let totalCount = 0;
+    let totalValue = 0;
     for (const item of items) {
       const bucket = map[item.location_id];
       if (!bucket) continue;
+      const batchVal = (Number(item.unit_price) || 0) * Math.max(1, item.quantity || 1);
       bucket.count += 1;
-      bucket.value += (Number(item.unit_price) || 0) * Math.max(1, item.quantity || 1);
+      bucket.value += batchVal;
+      if (
+        item.status === EXPIRY_STATUS.EXPIRED ||
+        item.status === EXPIRY_STATUS.EXPIRING_SOON
+      ) {
+        bucket.atRisk += 1;
+      }
+      totalCount += 1;
+      totalValue += batchVal;
     }
     const list = Object.values(map)
       .filter((z) => z.count > 0)
-      .sort((a, b) => b.count - a.count);
-    const maxCount = Math.max(1, ...list.map((z) => z.count));
-    return { list, maxCount };
+      .sort((a, b) => b.count - a.count || b.value - a.value);
+    return { list, totalCount, totalValue };
   }, [locations, items]);
 
   const upcomingItems = useMemo(() => {
@@ -390,59 +408,147 @@ export function ReportsScreen({ onSelectItem }) {
               <MonthlyTrendChart logs={logs} />
             </View>
 
-            {/* Storage Zone Breakdown */}
+            {/* Redesigned Storage Zone Breakdown Card */}
             <View
               style={[
                 styles.card,
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
-              <Text style={[typeScale.cardSerif, { color: colors.text }]}>
-                Inventory by Zone
-              </Text>
-              <Text
-                style={[
-                  typeScale.meta,
-                  { color: colors.textSecondary, marginTop: 2, marginBottom: 14 },
-                ]}
-              >
-                Distribution of active batches across your shelves
-              </Text>
+              <View style={styles.cardHeaderRow}>
+                <Text style={[typeScale.eyebrow, { color: colors.textSecondary }]}>
+                  Inventory by Zone
+                </Text>
+                {zoneBreakdown.totalValue > 0 && (
+                  <View
+                    style={[
+                      styles.totalValuePill,
+                      {
+                        backgroundColor: colors.surfaceAccent,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.totalValuePillText,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      {formatMoney(zoneBreakdown.totalValue)} TOTAL
+                    </Text>
+                  </View>
+                )}
+              </View>
 
               {zoneBreakdown.list.length === 0 ? (
                 <Text style={[typeScale.meta, { color: colors.textMuted }]}>
                   No active batches yet.
                 </Text>
               ) : (
-                zoneBreakdown.list.map((z) => {
-                  const pctWidth = Math.max(
-                    12,
-                    Math.round((z.count / zoneBreakdown.maxCount) * 100)
-                  );
+                zoneBreakdown.list.map((z, idx) => {
+                  const sharePct =
+                    zoneBreakdown.totalCount > 0
+                      ? Math.round((z.count / zoneBreakdown.totalCount) * 100)
+                      : 0;
+                  const zoneImg = getZoneImageSource(z.location);
+
                   return (
-                    <View key={z.id} style={styles.zoneBarRow}>
-                      <View style={styles.zoneBarTop}>
-                        <Text style={[typeScale.zoneTitle, { color: colors.text }]}>
-                          {z.name}
-                        </Text>
-                        <Text style={[typeScale.meta, { color: colors.textSecondary }]}>
-                          {z.count} {z.count === 1 ? 'batch' : 'batches'}
-                          {z.value > 0 ? ` · ${formatMoney(z.value)}` : ''}
-                        </Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.zoneTrack,
-                          { backgroundColor: colors.surfaceElevated },
+                    <View key={z.id}>
+                      {idx > 0 && (
+                        <View
+                          style={[
+                            styles.zoneDivider,
+                            { backgroundColor: colors.border },
+                          ]}
+                        />
+                      )}
+                      <Pressable
+                        onPress={() => onOpenLocation && onOpenLocation(z.location)}
+                        style={({ pressed }) => [
+                          styles.zoneRow,
+                          pressed && { opacity: 0.8 },
                         ]}
                       >
                         <View
                           style={[
-                            styles.zoneFill,
-                            { width: `${pctWidth}%`, backgroundColor: colors.primary },
+                            styles.zoneThumbWrap,
+                            {
+                              borderColor: colors.borderStrong,
+                              backgroundColor: colors.surfaceAccent,
+                            },
                           ]}
+                        >
+                          {zoneImg ? (
+                            <Image
+                              source={zoneImg}
+                              style={styles.zoneThumbImg}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <Ionicons
+                              name={z.location?.icon_name || 'cube-outline'}
+                              size={16}
+                              color={colors.primary}
+                            />
+                          )}
+                        </View>
+
+                        <View style={{ flex: 1 }}>
+                          <View style={styles.zoneBarTop}>
+                            <View style={styles.zoneNameGroup}>
+                              <Text style={[typeScale.zoneTitle, { color: colors.text }]}>
+                                {z.name}
+                              </Text>
+                              {z.atRisk > 0 && (
+                                <View
+                                  style={[
+                                    styles.zoneRiskDot,
+                                    { backgroundColor: colors.statusSoon },
+                                  ]}
+                                />
+                              )}
+                            </View>
+                            <Text style={[styles.zoneSharePct, { color: colors.text }]}>
+                              {sharePct}%
+                            </Text>
+                          </View>
+
+                          <View
+                            style={[
+                              styles.zoneTrack,
+                              { backgroundColor: colors.surfaceAccent },
+                            ]}
+                          >
+                            <View
+                              style={[
+                                styles.zoneFill,
+                                {
+                                  width: `${Math.max(8, sharePct)}%`,
+                                  backgroundColor: colors.secondary,
+                                },
+                              ]}
+                            />
+                          </View>
+
+                          <Text
+                            style={[
+                              styles.zoneSubMeta,
+                              { color: colors.textSecondary },
+                            ]}
+                          >
+                            {z.count} {z.count === 1 ? 'batch' : 'batches'}
+                            {z.value > 0 ? ` · ${formatMoney(z.value)}` : ''}
+                            {z.atRisk > 0 ? ` · ${z.atRisk} expiring` : ''}
+                          </Text>
+                        </View>
+
+                        <Ionicons
+                          name="chevron-forward"
+                          size={15}
+                          color={colors.textMuted}
                         />
-                      </View>
+                      </Pressable>
                     </View>
                   );
                 })
@@ -886,8 +992,56 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '600',
   },
-  zoneBarRow: {
-    marginBottom: 12,
+  totalValuePill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  totalValuePillText: {
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  zoneDivider: {
+    height: 1,
+    marginVertical: 10,
+    opacity: 0.75,
+  },
+  zoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 2,
+  },
+  zoneThumbWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  zoneThumbImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 18,
+  },
+  zoneNameGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  zoneRiskDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  zoneSharePct: {
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   zoneBarTop: {
     flexDirection: 'row',
@@ -896,13 +1050,17 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   zoneTrack: {
-    height: 7,
-    borderRadius: 4,
+    height: 5,
+    borderRadius: 3,
     overflow: 'hidden',
   },
   zoneFill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: 3,
+  },
+  zoneSubMeta: {
+    fontSize: 11,
+    marginTop: 5,
   },
   tabPanel: {
     marginBottom: 14,
