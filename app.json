@@ -4,10 +4,13 @@
     "slug": "expira",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "backgroundColor": "#E5DAC9"
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#3B4431"
     },
     "ios": {
       "supportsTablet": true,
@@ -20,7 +23,8 @@
     "android": {
       "package": "com.expira.app",
       "adaptiveIcon": {
-        "backgroundColor": "#FCFBF2"
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#3B4431"
       },
       "permissions": [
         "CAMERA",
@@ -28,7 +32,13 @@
       ]
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/icon.png",
+      "name": "Expira",
+      "shortName": "Expira",
+      "themeColor": "#3B4431",
+      "backgroundColor": "#3B4431",
+      "display": "standalone"
     },
     "plugins": [
       "expo-sqlite",
@@ -47,7 +57,7 @@
       [
         "expo-notifications",
         {
-          "color": "#56748C"
+          "color": "#3B4431"
         }
       ]
     ]
