@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useInventory } from '../context/InventoryContext';
+import { ExpiraEmblem } from './SplashScreen';
 
 /**
  * Editorial centered brand header matching the MOYA reference:
@@ -39,25 +40,29 @@ export function BrandHeader({ onBack, onOpenWatchlist }) {
         </Pressable>
       )}
 
-      <View style={styles.center}>
-        <Text
-          style={[
-            styles.wordmark,
-            {
-              color: colors.text,
-              fontFamily: Platform.select({
-                ios: 'Georgia',
-                android: 'serif',
-                default: 'Georgia, Times New Roman, serif',
-              }),
-            },
-          ]}
-        >
-          EXPIRA
-        </Text>
-        <Text style={[styles.submark, { color: colors.textSecondary }]}>
-          PANTRY &amp; FRESHNESS
-        </Text>
+      {/* Horizontal Brand Lockup (Pantry Jar Emblem + EXPIRA Wordmark) */}
+      <View style={styles.lockup}>
+        <ExpiraEmblem color={colors.primary} size={30} />
+        <View style={styles.center}>
+          <Text
+            style={[
+              styles.wordmark,
+              {
+                color: colors.text,
+                fontFamily: Platform.select({
+                  ios: 'Georgia',
+                  android: 'serif',
+                  default: 'Georgia, Times New Roman, serif',
+                }),
+              },
+            ]}
+          >
+            EXPIRA
+          </Text>
+          <Text style={[styles.submark, { color: colors.textSecondary }]}>
+            PANTRY &amp; FRESHNESS
+          </Text>
+        </View>
       </View>
 
       <Pressable
@@ -99,19 +104,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
-  center: {
+  lockup: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
+  },
+  center: {
+    alignItems: 'flex-start',
   },
   wordmark: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '400',
-    letterSpacing: 4,
+    letterSpacing: 3.5,
   },
   submark: {
-    fontSize: 8.5,
+    fontSize: 8,
     fontWeight: '600',
-    letterSpacing: 2.2,
-    marginTop: 2,
+    letterSpacing: 2,
+    marginTop: 1,
   },
   badge: {
     position: 'absolute',

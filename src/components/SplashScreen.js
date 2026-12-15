@@ -5,47 +5,82 @@ import { useTheme } from '../theme/ThemeContext';
 import { SERIF_FONT } from '../theme/typography';
 
 /**
- * Minimalist Expira Emblem SVG (botanical freshness crest in warm cream).
+ * Expira Primary Mark SVG — Pantry Jar + Botanical Freshness Sprig.
+ * Crisp monochrome vector that adapts automatically to Light & Dark mode.
  */
-export function ExpiraEmblem({ color = '#EFE9DF', size = 44 }) {
+export function ExpiraEmblem({ color = '#EFE9DF', size = 56 }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
-      <Circle
-        cx="24"
-        cy="24"
-        r="20"
-        stroke={color}
-        strokeWidth="1.2"
-        strokeOpacity="0.45"
-      />
-      {/* Stylized fresh leaf / hourglass freshness crest */}
+    <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+      {/* Lid Handle Knob */}
       <Path
-        d="M 24 12 C 17 17, 15 24, 24 35 C 33 24, 31 17, 24 12 Z"
+        d="M 27 12 C 27 9.5, 28.8 8.5, 32 8.5 C 35.2 8.5, 37 9.5, 37 12"
         stroke={color}
-        strokeWidth="1.5"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        fill="none"
+      />
+
+      {/* Solid Rounded Jar Lid */}
+      <Path
+        d="M 19 16 C 19 13.8, 20.8 12.2, 23 12.2 L 41 12.2 C 42.6 12.2, 43.8 13, 44.3 14.3 L 41.5 17.5 L 19 17.5 Z"
+        fill={color}
+      />
+
+      {/* Jar Neck Rim */}
+      <Path
+        d="M 19.5 21 L 41.5 21"
+        stroke={color}
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+
+      {/* Jar Body Outline (with clean editorial break on top-right where the sprig emerges) */}
+      <Path
+        d="M 21.5 21 C 21.5 24, 17 26, 17 31 L 17 47 C 17 52.5, 20.5 55.5, 26 55.5 L 38 55.5 C 43.5 55.5, 47 52.5, 47 47 L 47 38.5"
+        stroke={color}
+        strokeWidth="3"
+        strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
       />
+
+      {/* Curved Botanical Stem sweeping from bottom-left out through top-right */}
       <Path
-        d="M 24 16 L 24 34"
+        d="M 19.5 53 C 24 44, 33 36, 44 25 C 47 21.5, 48.5 17.5, 50 13.5"
         stroke={color}
-        strokeWidth="1.2"
+        strokeWidth="2.4"
         strokeLinecap="round"
-        strokeOpacity="0.8"
+        fill="none"
       />
+
+      {/* Top-right tip leaf rising above the lid */}
       <Path
-        d="M 24 23 L 28.5 19.5"
-        stroke={color}
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        strokeOpacity="0.8"
+        d="M 45.5 23.5 C 43.5 17, 46.5 11.5, 52.5 9.5 C 53.5 16, 50.5 21, 45.5 23.5 Z"
+        fill={color}
       />
+
+      {/* Upper-left interior leaf */}
       <Path
-        d="M 24 27 L 19.5 23.5"
-        stroke={color}
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        strokeOpacity="0.8"
+        d="M 35 33.5 C 31.5 28.5, 32 23.5, 36.5 21.5 C 39.5 25.5, 38.5 30.5, 35 33.5 Z"
+        fill={color}
+      />
+
+      {/* Mid-left interior leaf */}
+      <Path
+        d="M 26.5 41.5 C 23 36.5, 23.5 31.5, 28 29.5 C 31 33.5, 30 38.5, 26.5 41.5 Z"
+        fill={color}
+      />
+
+      {/* Mid-right leaf breaking outside the jar rim */}
+      <Path
+        d="M 39.5 31 C 45 27.5, 51 28.5, 54.5 32.5 C 49.5 36, 43.5 35.5, 39.5 31 Z"
+        fill={color}
+      />
+
+      {/* Lower-right interior leaf */}
+      <Path
+        d="M 30 43.5 C 35 40.5, 40.5 41.5, 43.5 45.5 C 39 48.5, 33.5 47.5, 30 43.5 Z"
+        fill={color}
       />
     </Svg>
   );
@@ -99,7 +134,7 @@ export function SplashScreen({ onFinish }) {
 
       {/* Centered Logo + Editorial Wordmark */}
       <View style={styles.centerBlock}>
-        <ExpiraEmblem color={ink} size={56} />
+        <ExpiraEmblem color={ink} size={74} />
         <Text style={[styles.wordmark, { color: ink, fontFamily: SERIF_FONT }]}>
           EXPIRA
         </Text>

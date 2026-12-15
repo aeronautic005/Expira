@@ -65,7 +65,7 @@ export function WelcomeAuthScreen() {
         <View style={styles.topRow}>
           <View style={{ width: 36 }} />
           <View style={styles.brandCenter}>
-            <ExpiraEmblem color={colors.primary} size={38} />
+            <ExpiraEmblem color={colors.primary} size={54} />
             <Text style={[styles.wordmark, { color: colors.text, fontFamily: SERIF_FONT }]}>
               EXPIRA
             </Text>
