@@ -319,22 +319,29 @@ export function MonthlyTrendChart({ logs = [] }) {
       {/* SVG Plot Area */}
       <View style={styles.barWrap}>
         <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
-          {/* Selected Month Column Highlight (rendered behind grid lines for clean layering) */}
+          {/* Selected Month Subtle Vertical Axis Guide + Baseline Dot */}
           {months.map((m, idx) => {
             if (m.key !== activeMonth.key) return null;
             const centerX = leftPad + idx * groupWidth + groupWidth / 2;
-            const colW = groupWidth * 0.72;
             return (
-              <Rect
-                key={`bg-${m.key}`}
-                x={centerX - colW / 2}
-                y={topPad}
-                width={colW}
-                height={plotHeight}
-                rx={8}
-                fill={colors.surfaceAccent}
-                opacity={0.75}
-              />
+              <G key={`guide-${m.key}`}>
+                <Line
+                  x1={centerX}
+                  y1={topPad}
+                  x2={centerX}
+                  y2={baselineY}
+                  stroke={colors.primary}
+                  strokeOpacity={0.28}
+                  strokeDasharray="2 3"
+                  strokeWidth={1.2}
+                />
+                <Circle
+                  cx={centerX}
+                  cy={baselineY}
+                  r={2.5}
+                  fill={colors.primary}
+                />
+              </G>
             );
           })}
 
