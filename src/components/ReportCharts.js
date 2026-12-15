@@ -307,25 +307,9 @@ export function MonthlyTrendChart({ logs = [] }) {
           { backgroundColor: colors.surfaceAccent, borderColor: colors.border },
         ]}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[typeScale.zoneTitle, { color: colors.text }]}>
-            {activeMonth ? activeMonth.label : 'All 6 Months'}
-          </Text>
-          {activeMonth && (
-            <Pressable onPress={() => setSelectedKey(null)}>
-              <Text
-                style={{
-                  fontSize: 11,
-                  fontWeight: '600',
-                  color: colors.primary,
-                  textDecorationLine: 'underline',
-                }}
-              >
-                Show All
-              </Text>
-            </Pressable>
-          )}
-        </View>
+        <Text style={[typeScale.zoneTitle, { color: colors.text }]}>
+          {activeMonth ? activeMonth.label : 'All 6 Months'}
+        </Text>
 
         <View style={styles.monthSummaryStats}>
           <Text style={[styles.monthStatText, { color: colors.statusValid }]}>
