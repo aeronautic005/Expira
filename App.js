@@ -9,6 +9,7 @@ import { InventoryProvider } from './src/context/InventoryContext';
 import { PhoneFrame } from './src/components/PhoneFrame';
 import { FloatingNavBar } from './src/components/FloatingNavBar';
 import { SplashScreen } from './src/components/SplashScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { WelcomeAuthScreen } from './src/screens/WelcomeAuthScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { LocationDetailScreen } from './src/screens/LocationDetailScreen';
@@ -22,6 +23,7 @@ function ExpiraShell() {
   const { user, loading } = useAuth();
 
   const [showSplash, setShowSplash] = useState(true);
+  const [introDone, setIntroDone] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -41,7 +43,11 @@ function ExpiraShell() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
         {!user ? (
-          <WelcomeAuthScreen />
+          !introDone ? (
+            <OnboardingScreen onFinish={() => setIntroDone(true)} />
+          ) : (
+            <WelcomeAuthScreen />
+          )
         ) : (
           <View style={styles.main}>
             {selectedItem ? (

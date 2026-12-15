@@ -100,12 +100,12 @@ export function SplashScreen({ onFinish }) {
     const anim = Animated.sequence([
       Animated.timing(progress, {
         toValue: 1,
-        duration: 1750,
+        duration: 1600,
         useNativeDriver: false,
       }),
       Animated.timing(fade, {
         toValue: 0,
-        duration: 280,
+        duration: 260,
         useNativeDriver: false,
       }),
     ]);
@@ -130,25 +130,23 @@ export function SplashScreen({ onFinish }) {
 
   return (
     <Animated.View style={[styles.container, { backgroundColor: bg, opacity: fade }]}>
-      <View style={styles.topSpacer} />
-
-      {/* Centered Logo + Editorial Wordmark */}
+      {/* Centered Logo + Editorial Wordmark (optically balanced) */}
       <View style={styles.centerBlock}>
-        <ExpiraEmblem color={ink} size={74} />
+        <ExpiraEmblem color={ink} size={86} />
         <Text style={[styles.wordmark, { color: ink, fontFamily: SERIF_FONT }]}>
           EXPIRA
         </Text>
         <Text style={[styles.submark, { color: subInk }]}>
           PANTRY &amp; FRESHNESS
         </Text>
+        <View style={styles.centerRule} />
+        <Text style={[styles.motto, { color: subInk }]}>
+          Mindful pantry · Zero waste moments
+        </Text>
       </View>
 
-      {/* Bottom Motto + Animated LOADING... Bar */}
+      {/* Bottom Aligned LOADING... Bar */}
       <View style={styles.bottomBlock}>
-        <Text style={[styles.motto, { color: subInk }]}>
-          MINDFUL PANTRY.{'\n'}ZERO WASTE MOMENTS.
-        </Text>
-
         <Text style={[styles.loadingLabel, { color: subInk }]}>LOADING...</Text>
         <View style={styles.track}>
           <Animated.View style={[styles.fill, { width: barWidth, backgroundColor: ink }]} />
@@ -161,18 +159,19 @@ export function SplashScreen({ onFinish }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 28,
-    paddingVertical: 36,
+    paddingHorizontal: 32,
+    paddingTop: 48,
+    paddingBottom: 42,
     justifyContent: 'space-between',
   },
-  topSpacer: {
-    height: 24,
-  },
   centerBlock: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: 24,
   },
   wordmark: {
-    fontSize: 38,
+    fontSize: 40,
     fontWeight: '400',
     letterSpacing: 9,
     marginTop: 18,
@@ -183,14 +182,20 @@ const styles = StyleSheet.create({
     letterSpacing: 3.4,
     marginTop: 8,
   },
-  bottomBlock: {
-    width: '100%',
+  centerRule: {
+    width: 36,
+    height: 1,
+    backgroundColor: 'rgba(239, 233, 223, 0.30)',
+    marginVertical: 18,
   },
   motto: {
-    fontSize: 10.5,
-    letterSpacing: 2,
-    lineHeight: 17,
-    marginBottom: 22,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textAlign: 'center',
+  },
+  bottomBlock: {
+    width: '100%',
+    alignItems: 'center',
   },
   loadingLabel: {
     fontSize: 9.5,
