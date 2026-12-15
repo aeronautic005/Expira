@@ -64,6 +64,7 @@ export function QuickAddModal({
 
   useEffect(() => {
     if (visible) {
+      resetForm();
       setLocationId(
         defaultLocationId || settings.defaultLocationId || locations[0]?.id || 'loc-pantry'
       );
