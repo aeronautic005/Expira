@@ -2,7 +2,7 @@
 
 ![Expira — Mindful Pantry Tracking](screenshots/hero_banner.png)
 
-A mobile-first, offline-capable expiration date and pantry inventory manager built with **React Native & Expo SDK 52 (100% pure JavaScript, zero TypeScript)** and **Supabase**. Expira helps households organize food by storage zone, scan product barcodes, receive timely expiration alerts, and visualize consumption vs. waste savings.
+A mobile-first, offline-capable expiration date and pantry inventory manager built with **React Native & Expo SDK 52** and **Supabase**. Expira helps households organize food by storage zone, scan product barcodes, receive timely expiration alerts, and visualize consumption vs. waste savings.
 
 ---
 
@@ -55,7 +55,7 @@ A mobile-first, offline-capable expiration date and pantry inventory manager bui
 
 ## Technologies Used
 
-Built with **100% pure JavaScript** on **React Native & Expo SDK 52**:
+Built with **JavaScript** on **React Native & Expo SDK 52**:
 
 - **Core Framework:** `react`, `react-native`, `expo` (managed workflow), `react-native-web`, `react-native-safe-area-context`.
 - **Offline Persistence & Cloud Sync:** `expo-sqlite` (native SQLite), `@react-native-async-storage/async-storage` (web & session persistence), `@supabase/supabase-js` (PostgreSQL + Row Level Security + Email Auth).
